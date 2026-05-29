@@ -2,7 +2,7 @@ from app.config import settings
 
 
 def create_llm():
-    """Create LLM instance. Supports Ollama and OpenAI."""
+    """创建 LLM 实例。支持 Ollama 和 OpenAI。"""
     from langchain_ollama import ChatOllama
     return ChatOllama(
         model=settings.LLM_MODEL,
@@ -12,7 +12,7 @@ def create_llm():
 
 
 def create_embeddings():
-    """Create embeddings model."""
+    """创建嵌入模型。"""
     from langchain_ollama import OllamaEmbeddings
     return OllamaEmbeddings(
         model=settings.EMBEDDING_MODEL,

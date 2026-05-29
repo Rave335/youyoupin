@@ -80,7 +80,7 @@ class OrderService:
             db.add(order_item)
             product.stock -= ci.quantity
 
-        # clear cart
+        # 清空购物车
         for ci in cart_items:
             await db.delete(ci)
 
@@ -197,7 +197,7 @@ class OrderService:
 
         order.status = "cancelled"
 
-        # restore stock
+        # 恢复库存
         items_result = await db.execute(
             select(OrderItem).where(OrderItem.order_id == order.id)
         )

@@ -11,12 +11,12 @@ class AuthService:
 
     @staticmethod
     async def register(db: AsyncSession, data: UserRegister) -> UserResponse:
-        # Check unique email
+        # 检查邮箱唯一性
         result = await db.execute(select(User).where(User.email == data.email))
         if result.scalar_one_or_none():
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="邮箱已注册")
 
-        # Check unique username
+        # 检查用户名唯一性
         result = await db.execute(select(User).where(User.username == data.username))
         if result.scalar_one_or_none():
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="用户名已被占用")
@@ -76,7 +76,7 @@ class AuthService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="用户不存在")
 
         if data.username is not None:
-            # Check uniqueness
+            # 检查唯一性
             existing = await db.execute(
                 select(User).where(User.username == data.username, User.id != user_id)
             )

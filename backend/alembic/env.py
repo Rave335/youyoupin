@@ -17,7 +17,7 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
-# Build a sync URL from the async one
+# 从异步 URL 构建同步 URL
 sync_url = settings.db_url.replace("mysql+aiomysql", "mysql+pymysql")
 
 

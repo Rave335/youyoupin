@@ -59,7 +59,7 @@ export default function ProductList() {
     <div style={{ maxWidth: 1200, margin: '0 auto' }}>
       <Title level={3} style={{ fontWeight: 700, marginBottom: 24 }}>全部商品</Title>
 
-      {/* Toolbar */}
+      {/* 工具栏 */}
       <div style={{
         display: 'flex',
         alignItems: 'center',
@@ -89,7 +89,7 @@ export default function ProductList() {
         />
       </div>
 
-      {/* Results */}
+      {/* 搜索结果 */}
       {loading ? (
         <div style={{ textAlign: 'center', padding: 100 }}><Spin size="large" /></div>
       ) : products.length === 0 ? (

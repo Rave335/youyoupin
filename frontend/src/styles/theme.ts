@@ -2,23 +2,23 @@ import type { ThemeConfig } from 'antd'
 
 export const theme: ThemeConfig = {
   token: {
-    // ── Color ──
+    // ── 颜色 ──
     colorPrimary: '#2c3e7b',
     colorSuccess: '#2d6a4f',
     colorWarning: '#d4a017',
     colorError: '#c0392b',
     colorInfo: '#2c3e7b',
 
-    // Neutral palette — cool slate instead of pure gray
+    // 中性色调 — 冷色石板灰代替纯灰色
     colorTextBase: '#1e1e24',
     colorBgBase: '#f8f9fb',
 
-    // ── Radius ──
+    // ── 圆角 ──
     borderRadius: 8,
     borderRadiusLG: 12,
     borderRadiusSM: 6,
 
-    // ── Font ──
+    // ── 字体 ──
     fontFamily: `"Satoshi", "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif`,
     fontSize: 15,
     fontSizeLG: 16,
@@ -28,18 +28,18 @@ export const theme: ThemeConfig = {
     fontSizeHeading3: 24,
     fontWeightStrong: 600,
 
-    // ── Spacing ──
+    // ── 间距 ──
     paddingLG: 24,
     paddingXL: 32,
     marginLG: 24,
     marginXL: 32,
 
-    // ── Motion ──
+    // ── 动效 ──
     motionDurationSlow: '0.3s',
     motionDurationMid: '0.2s',
     motionDurationFast: '0.1s',
 
-    // ── Misc ──
+    // ── 其他 ──
     lineHeight: 1.65,
     controlHeight: 38,
     controlHeightLG: 46,

@@ -36,7 +36,7 @@ export default function Layout() {
         top: 0,
         zIndex: 50,
       }}>
-        {/* Left: Logo + Nav */}
+        {/* 左侧：Logo + 导航 */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 36 }}>
           <Link
             to="/"
@@ -73,7 +73,7 @@ export default function Layout() {
           </div>
         </div>
 
-        {/* Right: Cart + User */}
+        {/* 右侧：购物车 + 用户 */}
         <Space size={4}>
           <Badge count={totalCount} size="small" offset={[-2, 2]}>
             <Button

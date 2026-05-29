@@ -17,7 +17,7 @@ export default function Login() {
     try {
       const res = await authAPI.login(values)
       const { access_token, refresh_token } = res.data
-      // Save tokens first so getMe interceptor works
+      // 先保存令牌，使 getMe 拦截器能正常工作
       localStorage.setItem('accessToken', access_token)
       localStorage.setItem('refreshToken', refresh_token)
       const meRes = await authAPI.getMe()

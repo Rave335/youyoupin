@@ -18,7 +18,7 @@ class ProductService:
         keyword: str | None = None,
         sort: str | None = None,
     ) -> ProductListResponse:
-        # Don't cache keyword searches
+        # 不缓存关键词搜索结果
         if keyword:
             return await ProductService._list_products_db(
                 db, page, page_size, category_id, keyword, sort

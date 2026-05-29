@@ -10,9 +10,9 @@ from app.middleware.cors import setup_cors
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # startup
+    # 启动
     yield
-    # shutdown
+    # 关闭
 
 
 app = FastAPI(
@@ -23,7 +23,7 @@ app = FastAPI(
 
 setup_cors(app)
 
-# API v1 routes
+# API v1 路由
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["Auth"])
 app.include_router(products.router, prefix="/api/v1/products", tags=["Products"])
 app.include_router(categories.router, prefix="/api/v1/categories", tags=["Categories"])

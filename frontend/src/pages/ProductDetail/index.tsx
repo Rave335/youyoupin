@@ -53,7 +53,7 @@ export default function ProductDetail() {
   return (
     <div style={{ maxWidth: 1100, margin: '0 auto' }}>
       <Row gutter={[56, 32]}>
-        {/* Image */}
+        {/* 商品图片 */}
         <Col xs={24} md={11}>
           <div style={{
             borderRadius: 16,
@@ -70,7 +70,7 @@ export default function ProductDetail() {
           </div>
         </Col>
 
-        {/* Info */}
+        {/* 商品信息 */}
         <Col xs={24} md={13}>
           <div style={{ maxWidth: 480 }}>
             {hasDiscount && (
@@ -85,7 +85,7 @@ export default function ProductDetail() {
               {product.name}
             </Title>
 
-            {/* Price block */}
+            {/* 价格区块 */}
             <div style={{
               background: '#f8f9fb',
               borderRadius: 12,
@@ -115,7 +115,7 @@ export default function ProductDetail() {
               </div>
             </div>
 
-            {/* Description */}
+            {/* 商品描述 */}
             {product.description && (
               <Paragraph style={{ fontSize: 15, color: '#5c6370', lineHeight: 1.7, marginBottom: 24 }}>
                 {product.description}
@@ -124,7 +124,7 @@ export default function ProductDetail() {
 
             <Divider style={{ margin: '0 0 24px' }} />
 
-            {/* Quantity + Actions */}
+            {/* 数量 + 操作 */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
               <Text style={{ color: '#5c6370' }}>数量</Text>
               <InputNumber

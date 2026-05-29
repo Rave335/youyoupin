@@ -8,7 +8,7 @@ class Base(DeclarativeBase):
     pass
 
 
-# Lazy init — avoids importing aiomysql / creating engine at module level
+# 懒初始化 — 避免在模块级别导入 aiomysql / 创建引擎
 _engine = None
 _sessionmaker = None
 

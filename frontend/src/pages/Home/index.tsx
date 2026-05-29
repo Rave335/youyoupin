@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Row, Col, Typography, Spin, Button } from 'antd'
 import { ArrowRightOutlined, FireOutlined } from '@ant-design/icons'
@@ -7,16 +7,49 @@ import ProductCard from '@/components/ProductCard'
 
 const { Title, Text } = Typography
 
+const SLIDE_INTERVAL = 3000
+
 export default function Home() {
   const [hotProducts, setHotProducts] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
+  const [currentSlide, setCurrentSlide] = useState(0)
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const navigate = useNavigate()
+
+  const slides = hotProducts.length > 0
+    ? hotProducts.slice(0, 5).map((p) => ({
+        src: p.cover_image || 'https://picsum.photos/seed/default/600/450',
+        alt: p.name,
+        productId: p.id,
+        price: p.discount_price || p.price,
+        name: p.name,
+      }))
+    : [
+        { src: 'https://picsum.photos/seed/ecommerce-hero/600/450', alt: '精选好物', productId: null, price: null, name: '精选好物' },
+      ]
+
+  const resetTimer = useCallback(() => {
+    if (timerRef.current) clearInterval(timerRef.current)
+    timerRef.current = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % slides.length)
+    }, SLIDE_INTERVAL)
+  }, [slides.length])
 
   useEffect(() => {
     productsAPI.getHot().then((res) => {
       setHotProducts(res.data || [])
     }).finally(() => setLoading(false))
   }, [])
+
+  useEffect(() => {
+    resetTimer()
+    return () => { if (timerRef.current) clearInterval(timerRef.current) }
+  }, [resetTimer])
+
+  const goToSlide = (index: number) => {
+    setCurrentSlide(index)
+    resetTimer()
+  }
 
   return (
     <div>
@@ -89,22 +122,87 @@ export default function Home() {
               </div>
             </div>
           </Col>
+
+          {/* ── Hero carousel ── */}
           <Col xs={24} md={11}>
             <div style={{
+              position: 'relative',
               aspectRatio: '4/3',
               borderRadius: 16,
               overflow: 'hidden',
               background: '#e8ecf1',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
               boxShadow: '0 24px 64px rgba(0,0,0,0.08)',
+              cursor: slides.length > 1 ? 'pointer' : 'default',
             }}>
-              <img
-                src="https://picsum.photos/seed/ecommerce-hero/600/450"
-                alt="精选商品"
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
+              {slides.map((slide, i) => (
+                <img
+                  key={i}
+                  src={slide.src}
+                  alt={slide.alt}
+                  onClick={() => slide.productId && navigate(`/products/${slide.productId}`)}
+                  style={{
+                    position: 'absolute',
+                    inset: 0,
+                    width: '100%',
+                    height: '100%',
+                    objectFit: 'cover',
+                    opacity: i === currentSlide ? 1 : 0,
+                    transition: 'opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1)',
+                  }}
+                />
+              ))}
+
+              {/* 当前轮播商品名称 */}
+              {slides[currentSlide]?.name && (
+                <div style={{
+                  position: 'absolute',
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  padding: '14px 18px',
+                  background: 'linear-gradient(transparent, rgba(0,0,0,0.55))',
+                  color: '#fff',
+                  fontSize: 14,
+                  fontWeight: 600,
+                }}>
+                  {slides[currentSlide].name}
+                  {slides[currentSlide].price != null && (
+                    <span style={{ marginLeft: 10, fontWeight: 700 }}>
+                      ¥{slides[currentSlide].price}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* 轮播指示器 */}
+              {slides.length > 1 && (
+                <div style={{
+                  position: 'absolute',
+                  bottom: 42,
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  display: 'flex',
+                  gap: 8,
+                }}>
+                  {slides.map((_, i) => (
+                    <button
+                      key={i}
+                      onClick={(e) => { e.stopPropagation(); goToSlide(i) }}
+                      aria-label={`切换到第 ${i + 1} 张`}
+                      style={{
+                        width: i === currentSlide ? 20 : 8,
+                        height: 8,
+                        borderRadius: 4,
+                        border: 'none',
+                        background: i === currentSlide ? '#fff' : 'rgba(255,255,255,0.5)',
+                        cursor: 'pointer',
+                        transition: 'all 0.3s ease',
+                        padding: 0,
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           </Col>
         </Row>

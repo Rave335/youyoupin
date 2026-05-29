@@ -4,7 +4,7 @@ from typing import Any
 
 from app.cache.redis_client import get_redis
 
-# TTL settings (seconds) with jitter to prevent cache avalanche
+# TTL 设置（秒），含随机抖动防止缓存雪崩
 PRODUCT_DETAIL_TTL = 3600       # 商品详细缓存1小时
 PRODUCT_LIST_TTL = 300          # 商品列表缓存300s
 CATEGORY_TREE_TTL = 7200        # 分类树缓存2小时
@@ -13,7 +13,7 @@ NULL_CACHE_TTL = 60             # 空值缓存（防止缓存穿透）60秒
 
 
 def _jitter(ttl: int, pct: float = 0.3) -> int:
-    """Add random jitter to TTL to prevent cache avalanche."""
+    """为 TTL 添加随机抖动，防止缓存雪崩。"""
     return int(ttl * (1 + random.random() * pct))
 
 
@@ -29,7 +29,7 @@ class CacheManager:
 
     @staticmethod
     def _serialize(value: Any) -> Any:
-        """Convert Pydantic models to dicts for JSON serialization."""
+        """将 Pydantic 模型转为字典以进行 JSON 序列化。"""
         if hasattr(value, 'model_dump'):
             return value.model_dump(mode='json')
         if isinstance(value, list):
@@ -51,7 +51,7 @@ class CacheManager:
 
     @staticmethod
     async def delete_pattern(pattern: str) -> None:
-        """Delete all keys matching a pattern."""
+        """删除所有匹配模式的缓存键。"""
         r = await get_redis()
         cursor = 0
         while True:
@@ -93,10 +93,10 @@ class CacheManager:
                 return None
             return cached
 
-        # Cache miss — call factory
+        # 缓存未命中 — 调用工厂函数
         result = await factory()
 
-        # Write back (with null protection)
+        # 写回缓存（含空值保护）
         if result is None or (isinstance(result, list) and len(result) == 0) or \
            (hasattr(result, 'items') and len(getattr(result, 'items', [])) == 0):
             if null_ttl is not None:
@@ -108,10 +108,10 @@ class CacheManager:
 
     @staticmethod
     async def invalidate_product(product_id: int) -> None:
-        """After updating a product, invalidate related caches."""
+        """更新商品后，使相关缓存失效。"""
         r = await get_redis()
-        # Delete product detail
+        # 删除商品详情缓存
         await r.delete(CacheManager.product_detail_key(product_id))
-        # Delete all product list caches (they might contain this product)
+        # 删除所有商品列表缓存（可能包含此商品）
         await CacheManager.delete_pattern("product:list:*")
         await CacheManager.delete_pattern("product:hot:*")
