@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Outlet, useNavigate, Link } from 'react-router-dom'
 import { Layout as AntLayout, Menu, Button, Space, Badge } from 'antd'
 import { ShoppingCartOutlined, UserOutlined } from '@ant-design/icons'
@@ -8,8 +9,12 @@ const { Header, Content, Footer } = AntLayout
 
 export default function Layout() {
   const { isAuthenticated, user, logout } = useAuthStore()
-  const totalCount = useCartStore((s) => s.totalCount)
+  const { totalCount, fetchCart } = useCartStore()
   const navigate = useNavigate()
+
+  useEffect(() => {
+    if (isAuthenticated) fetchCart()
+  }, [isAuthenticated])
 
   const handleLogout = () => {
     logout()

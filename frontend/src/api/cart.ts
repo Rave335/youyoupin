@@ -10,4 +10,6 @@ export const cartAPI = {
     client.put(`/cart/items/${itemId}`, data),
 
   removeItem: (itemId: number) => client.delete(`/cart/items/${itemId}`),
+
+  clearCart: () => client.delete('/cart'),
 }
