@@ -1,8 +1,10 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Row, Col, Select, Input, Pagination, Spin, Empty, Space } from 'antd'
+import { Row, Col, Select, Input, Pagination, Spin, Empty, Space, Typography } from 'antd'
 import { productsAPI } from '@/api/products'
 import ProductCard from '@/components/ProductCard'
+
+const { Title } = Typography
 
 const sortOptions = [
   { value: 'default', label: '默认排序' },
@@ -31,8 +33,8 @@ export default function ProductList() {
       if (keyword) params.keyword = keyword
       if (categoryId) params.category_id = Number(categoryId)
       const res = await productsAPI.list(params)
-      setProducts(res.data.items)
-      setTotal(res.data.total)
+      setProducts(res.data.items || [])
+      setTotal(res.data.total || 0)
     } finally {
       setLoading(false)
     }
@@ -54,43 +56,61 @@ export default function ProductList() {
   }
 
   return (
-    <div>
-      <Space style={{ marginBottom: 24 }} wrap>
+    <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+      <Title level={3} style={{ fontWeight: 700, marginBottom: 24 }}>全部商品</Title>
+
+      {/* Toolbar */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: 12,
+        marginBottom: 28,
+        padding: '16px 20px',
+        background: '#fff',
+        borderRadius: 12,
+        border: '1px solid #eef0f4',
+      }}>
         <Input.Search
           placeholder="搜索商品..."
           allowClear
           defaultValue={keyword}
           onSearch={(val) => updateParams('keyword', val)}
-          style={{ width: 260 }}
+          style={{ width: 280 }}
+          size="large"
         />
         <Select
           value={sort}
           onChange={(val) => updateParams('sort', val)}
           options={sortOptions}
-          style={{ width: 160 }}
+          style={{ width: 170 }}
+          size="large"
         />
-      </Space>
+      </div>
 
+      {/* Results */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: 80 }}><Spin size="large" /></div>
+        <div style={{ textAlign: 'center', padding: 100 }}><Spin size="large" /></div>
       ) : products.length === 0 ? (
-        <Empty description="暂无商品" />
+        <Empty description="暂无商品" style={{ padding: 80 }} />
       ) : (
         <>
-          <Row gutter={[16, 16]}>
+          <Row gutter={[20, 20]}>
             {products.map((p: any) => (
               <Col key={p.id} xs={24} sm={12} md={8} lg={6}>
                 <ProductCard product={p} onClick={() => navigate(`/products/${p.id}`)} />
               </Col>
             ))}
           </Row>
-          <div style={{ textAlign: 'center', marginTop: 32 }}>
+          <div style={{ textAlign: 'center', marginTop: 36 }}>
             <Pagination
               current={page}
               total={total}
               pageSize={12}
               onChange={(p) => updateParams('page', String(p))}
               showTotal={(t) => `共 ${t} 件商品`}
+              size="default"
             />
           </div>
         </>

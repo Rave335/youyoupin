@@ -5,11 +5,11 @@ from typing import Any
 from app.cache.redis_client import get_redis
 
 # TTL settings (seconds) with jitter to prevent cache avalanche
-PRODUCT_DETAIL_TTL = 3600       # 1 hour
-PRODUCT_LIST_TTL = 300          # 5 minutes
-CATEGORY_TREE_TTL = 7200        # 2 hours
-HOT_PRODUCTS_TTL = 600          # 10 minutes
-NULL_CACHE_TTL = 60             # 1 minute for null values (anti-penetration)
+PRODUCT_DETAIL_TTL = 3600       # 商品详细缓存1小时
+PRODUCT_LIST_TTL = 300          # 商品列表缓存300s
+CATEGORY_TREE_TTL = 7200        # 分类树缓存2小时
+HOT_PRODUCTS_TTL = 600          # 热门商品缓存10分钟
+NULL_CACHE_TTL = 60             # 空值缓存（防止缓存穿透）60秒
 
 
 def _jitter(ttl: int, pct: float = 0.3) -> int:
@@ -85,10 +85,10 @@ class CacheManager:
 
     @staticmethod
     async def get_or_set(key: str, ttl: int, factory, null_ttl: int | None = None):
-        """Cache-Aside read: check cache → call factory if miss → write cache → return."""
+        """缓存旁读：检查缓存→如果未命中→返回mysql查，写缓存→返回."""
         cached = await CacheManager.get(key)
         if cached is not None:
-            # Check for null marker (anti-penetration)
+            # 缓存未命中返回空值防止穿透
             if cached == "__NULL__":
                 return None
             return cached

@@ -6,7 +6,7 @@ import { productsAPI } from '@/api/products'
 import { cartAPI } from '@/api/cart'
 import { useAuthStore } from '@/stores/useAuthStore'
 
-const { Title, Paragraph } = Typography
+const { Title, Paragraph, Text } = Typography
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>()
@@ -41,77 +41,136 @@ export default function ProductDetail() {
     }
   }
 
-  if (loading) return <div style={{ textAlign: 'center', padding: 80 }}><Spin size="large" /></div>
-  if (!product) return <div style={{ textAlign: 'center', padding: 80 }}>商品不存在</div>
+  if (loading) return <div style={{ textAlign: 'center', padding: 100 }}><Spin size="large" /></div>
+  if (!product) return <div style={{ textAlign: 'center', padding: 100 }}>商品不存在</div>
+
+  const finalPrice = product.discount_price || product.price
+  const hasDiscount = product.discount_price && product.discount_price < product.price
+  const discountPct = hasDiscount
+    ? Math.round((1 - product.discount_price / product.price) * 100)
+    : 0
 
   return (
-    <Row gutter={[48, 24]}>
-      <Col xs={24} md={10}>
-        <Image
-          src={product.cover_image || 'https://picsum.photos/seed/default/600/600'}
-          alt={product.name}
-          style={{ borderRadius: 8, width: '100%' }}
-        />
-      </Col>
-      <Col xs={24} md={14}>
-        <Title level={2}>{product.name}</Title>
-        <div style={{ margin: '16px 0' }}>
-          {product.discount_price ? (
-            <>
-              <span style={{ fontSize: 28, color: '#f5222d', fontWeight: 'bold', marginRight: 12 }}>
-                ¥{product.discount_price}
-              </span>
-              <span style={{ fontSize: 18, textDecoration: 'line-through', color: '#999' }}>
-                ¥{product.price}
-              </span>
-              <Tag color="red" style={{ marginLeft: 8 }}>
-                {Math.round((1 - product.discount_price / product.price) * 100)}% OFF
+    <div style={{ maxWidth: 1100, margin: '0 auto' }}>
+      <Row gutter={[56, 32]}>
+        {/* Image */}
+        <Col xs={24} md={11}>
+          <div style={{
+            borderRadius: 16,
+            overflow: 'hidden',
+            background: '#f2f3f7',
+            boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
+          }}>
+            <Image
+              src={product.cover_image || 'https://picsum.photos/seed/default/600/600'}
+              alt={product.name}
+              style={{ width: '100%', display: 'block' }}
+              preview={{ mask: '点击查看大图' }}
+            />
+          </div>
+        </Col>
+
+        {/* Info */}
+        <Col xs={24} md={13}>
+          <div style={{ maxWidth: 480 }}>
+            {hasDiscount && (
+              <Tag
+                color="#e85d3a"
+                style={{ borderRadius: 4, fontWeight: 600, marginBottom: 12, fontSize: 13 }}
+              >
+                限时优惠 -{discountPct}%
               </Tag>
-            </>
-          ) : (
-            <span style={{ fontSize: 28, color: '#f5222d', fontWeight: 'bold' }}>
-              ¥{product.price}
-            </span>
-          )}
-        </div>
-        <div style={{ margin: '12px 0', color: '#666' }}>
-          <span>已售 {product.sales_count}</span>
-          <Divider type="vertical" />
-          <span>库存 {product.stock > 0 ? product.stock : <Tag color="red">缺货</Tag>}</span>
-        </div>
-        <Paragraph style={{ fontSize: 15, color: '#555', margin: '16px 0' }}>
-          {product.description}
-        </Paragraph>
-        <Divider />
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-          <span>数量：</span>
-          <InputNumber min={1} max={product.stock} value={quantity} onChange={(v) => setQuantity(v || 1)} />
-        </div>
-        <div style={{ marginTop: 24, display: 'flex', gap: 16 }}>
-          <Button
-            type="primary"
-            size="large"
-            icon={<ShoppingCartOutlined />}
-            loading={adding}
-            onClick={handleAddToCart}
-            disabled={product.stock === 0}
-          >
-            加入购物车
-          </Button>
-          <Button
-            type="primary"
-            danger
-            size="large"
-            icon={<ThunderboltOutlined />}
-            disabled={product.stock === 0}
-            onClick={() => {
-              handleAddToCart().then(() => navigate('/checkout'))
-            }}
-          >
-            立即购买
-          </Button>
-        </div>
-      </Col>
-    </Row>
+            )}
+            <Title level={2} style={{ fontWeight: 700, fontSize: 28, lineHeight: 1.3, marginBottom: 16, color: '#1e1e24' }}>
+              {product.name}
+            </Title>
+
+            {/* Price block */}
+            <div style={{
+              background: '#f8f9fb',
+              borderRadius: 12,
+              padding: '20px 24px',
+              marginBottom: 20,
+            }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+                <span style={{ fontSize: 32, color: '#e85d3a', fontWeight: 700, lineHeight: 1 }}>
+                  ¥{finalPrice}
+                </span>
+                {hasDiscount && (
+                  <span style={{ fontSize: 18, textDecoration: 'line-through', color: '#b0b7c3' }}>
+                    ¥{product.price}
+                  </span>
+                )}
+              </div>
+              <div style={{ marginTop: 10, display: 'flex', gap: 24, color: '#8c93a0', fontSize: 14 }}>
+                <span>已售 <Text strong style={{ color: '#1e1e24' }}>{product.sales_count.toLocaleString()}</Text></span>
+                <span>
+                  库存{' '}
+                  {product.stock > 0 ? (
+                    <Text strong style={{ color: '#2d6a4f' }}>{product.stock}</Text>
+                  ) : (
+                    <Tag color="default" style={{ margin: 0 }}>缺货</Tag>
+                  )}
+                </span>
+              </div>
+            </div>
+
+            {/* Description */}
+            {product.description && (
+              <Paragraph style={{ fontSize: 15, color: '#5c6370', lineHeight: 1.7, marginBottom: 24 }}>
+                {product.description}
+              </Paragraph>
+            )}
+
+            <Divider style={{ margin: '0 0 24px' }} />
+
+            {/* Quantity + Actions */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 24 }}>
+              <Text style={{ color: '#5c6370' }}>数量</Text>
+              <InputNumber
+                min={1}
+                max={product.stock}
+                value={quantity}
+                onChange={(v) => setQuantity(v || 1)}
+                size="large"
+                style={{ width: 100 }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: 14 }}>
+              <Button
+                type="primary"
+                size="large"
+                icon={<ShoppingCartOutlined />}
+                loading={adding}
+                onClick={handleAddToCart}
+                disabled={product.stock === 0}
+                style={{ height: 48, paddingInline: 28, fontSize: 16, fontWeight: 600 }}
+              >
+                加入购物车
+              </Button>
+              <Button
+                size="large"
+                icon={<ThunderboltOutlined />}
+                disabled={product.stock === 0}
+                onClick={() => {
+                  handleAddToCart().then(() => navigate('/checkout'))
+                }}
+                style={{
+                  height: 48,
+                  paddingInline: 28,
+                  fontSize: 16,
+                  fontWeight: 600,
+                  borderColor: '#e85d3a',
+                  color: '#e85d3a',
+                }}
+              >
+                立即购买
+              </Button>
+            </div>
+          </div>
+        </Col>
+      </Row>
+    </div>
   )
 }
