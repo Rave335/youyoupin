@@ -1,0 +1,4 @@
+-- E-Commerce Platform — MySQL initialization
+-- Database "ecommerce" is auto-created by MYSQL_DATABASE env var.
+-- Tables are managed by Alembic (alembic upgrade head).
+-- Add custom init SQL below if needed (e.g., seed data).

@@ -1,0 +1,59 @@
+# ========== Python ==========
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+.venv/
+venv/
+env/
+*.so
+.Python
+
+# ========== Node / React ==========
+node_modules/
+frontend/dist/
+frontend/build/
+*.tsbuildinfo
+
+# ========== 环境变量 ==========
+.env
+.env.local
+.env.*.local
+*.env
+
+# ========== IDE ==========
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ========== 日志 ==========
+backend/app/logs/
+*.log
+*.json.gz
+
+# ========== 数据 ==========
+data/chroma/
+ai-models/
+*.db
+*.sqlite3
+
+# ========== Docker ==========
+docker-compose.override.yml
+
+# ========== 测试 ==========
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+
+# ========== Misc ==========
+*.tmp
+*.bak
+.cursor/
+uv.lock

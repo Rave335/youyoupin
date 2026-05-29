@@ -1,0 +1,2 @@
+class AITools:
+    pass
