@@ -1,6 +1,7 @@
 import { Routes, Route } from 'react-router-dom'
 import Layout from '@/components/Layout'
 import AdminLayout from '@/components/AdminLayout'
+import AdminGuard from '@/components/AdminGuard'
 import Home from '@/pages/Home'
 import ProductList from '@/pages/ProductList'
 import ProductDetail from '@/pages/ProductDetail'
@@ -56,16 +57,18 @@ function App() {
         <Route path="/logistics" element={<Logistics />} />
       </Route>
 
-      {/* 后台管理系统 - 独立布局 */}
-      <Route path="/admin" element={<AdminLayout />}>
-        <Route index element={<AdminDashboard />} />
-        <Route path="products" element={<AdminProducts />} />
-        <Route path="categories" element={<AdminCategories />} />
-        <Route path="orders" element={<AdminOrders />} />
-        <Route path="knowledge" element={<AdminKnowledge />} />
-        <Route path="tickets" element={<AdminTickets />} />
-        <Route path="users" element={<AdminUsers />} />
-        <Route path="after-sales" element={<AdminAfterSales />} />
+      {/* 后台管理系统 - 独立布局 + 权限守卫 */}
+      <Route path="/admin" element={<AdminGuard />}>
+        <Route element={<AdminLayout />}>
+          <Route index element={<AdminDashboard />} />
+          <Route path="products" element={<AdminProducts />} />
+          <Route path="categories" element={<AdminCategories />} />
+          <Route path="orders" element={<AdminOrders />} />
+          <Route path="knowledge" element={<AdminKnowledge />} />
+          <Route path="tickets" element={<AdminTickets />} />
+          <Route path="users" element={<AdminUsers />} />
+          <Route path="after-sales" element={<AdminAfterSales />} />
+        </Route>
       </Route>
     </Routes>
   )
