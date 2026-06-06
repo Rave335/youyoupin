@@ -22,6 +22,8 @@ class CacheManager:
     @staticmethod
     async def get(key: str) -> Any | None:
         r = await get_redis()
+        if r is None:
+            return None
         data = await r.get(key)
         if data is None:
             return None
@@ -41,18 +43,23 @@ class CacheManager:
     @staticmethod
     async def set(key: str, value: Any, ttl: int) -> None:
         r = await get_redis()
+        if r is None:
+            return
         data = CacheManager._serialize(value)
         await r.setex(key, _jitter(ttl), json.dumps(data, ensure_ascii=False))
 
     @staticmethod
     async def delete(key: str) -> None:
         r = await get_redis()
+        if r is None:
+            return
         await r.delete(key)
 
     @staticmethod
     async def delete_pattern(pattern: str) -> None:
-        """删除所有匹配模式的缓存键。"""
         r = await get_redis()
+        if r is None:
+            return
         cursor = 0
         while True:
             cursor, keys = await r.scan(cursor, match=pattern, count=100)
@@ -96,9 +103,8 @@ class CacheManager:
         # 缓存未命中 — 调用工厂函数
         result = await factory()
 
-        # 写回缓存（含空值保护）
-        if result is None or (isinstance(result, list) and len(result) == 0) or \
-           (hasattr(result, 'items') and len(getattr(result, 'items', [])) == 0):
+        # 写回缓存（仅对 None 做空值保护，空列表是合法响应）
+        if result is None:
             if null_ttl is not None:
                 await CacheManager.set(key, "__NULL__", null_ttl)
             return result
@@ -108,10 +114,9 @@ class CacheManager:
 
     @staticmethod
     async def invalidate_product(product_id: int) -> None:
-        """更新商品后，使相关缓存失效。"""
         r = await get_redis()
-        # 删除商品详情缓存
+        if r is None:
+            return
         await r.delete(CacheManager.product_detail_key(product_id))
-        # 删除所有商品列表缓存（可能包含此商品）
         await CacheManager.delete_pattern("product:list:*")
         await CacheManager.delete_pattern("product:hot:*")

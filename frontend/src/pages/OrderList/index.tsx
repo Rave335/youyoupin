@@ -83,7 +83,7 @@ export default function OrderList() {
         <>
           <a onClick={() => navigate(`/orders/${record.id}`)}>查看</a>
           {record.status === 'pending_payment' && (
-            <>{' '}<a onClick={() => navigate('/checkout')}>去付款</a></>
+            <>{' '}<a onClick={() => navigate(`/payment/${record.id}`)}>去付款</a></>
           )}
         </>
       ),

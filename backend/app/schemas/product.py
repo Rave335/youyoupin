@@ -9,10 +9,12 @@ class ProductResponse(BaseModel):
     description: str | None = None
     detail_html: str | None = None
     cover_image: str | None = None
+    images: dict | None = None
     price: float
     discount_price: float | None = None
     stock: int
     sales_count: int
+    rating: float = 0.0
     status: str
 
     model_config = {"from_attributes": True}

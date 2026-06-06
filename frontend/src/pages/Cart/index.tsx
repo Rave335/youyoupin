@@ -29,7 +29,7 @@ export default function Cart() {
       render: (_: string, record: any) => (
         <Space align="start" onClick={() => navigate(`/products/${record.product_id}`)} style={{ cursor: 'pointer' }}>
           <Image
-            src={record.cover_image || 'https://picsum.photos/seed/default/80/80'}
+            src={record.cover_image || `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80"><rect fill="#e8e6f0" width="80" height="80"/><text fill="#94a3b8" font-size="20" font-family="sans-serif" x="40" y="48" text-anchor="middle">${(record.product_name||'商品').slice(0,2)}</text></svg>`)}`}
             width={80}
             height={80}
             style={{ borderRadius: 6, objectFit: 'cover' }}

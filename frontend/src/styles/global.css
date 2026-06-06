@@ -13,9 +13,9 @@ html {
 
 body {
   margin: 0;
-  background: #f8f9fb;
-  color: #1e1e24;
-  line-height: 1.65;
+  background: #faf9fe;
+  color: #0f172a;
+  line-height: 1.7;
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
@@ -28,33 +28,27 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #c4c9d4;
+  background: #c7c3d8;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #949cb0;
+  background: #a5a0ba;
 }
 
 /* ── Smooth page enter ── */
 @keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 .page-enter {
-  animation: fadeInUp 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* ── Scroll reveal ── */
 .scroll-reveal {
   opacity: 0;
-  transform: translateY(20px);
+  transform: translateY(24px);
   transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1),
               transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -65,12 +59,12 @@ body {
 
 /* ── Card hover lift ── */
 .hover-lift {
-  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .hover-lift:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.10);
+  transform: translateY(-6px);
+  box-shadow: 0 16px 40px rgba(79,70,229,0.08), 0 4px 12px rgba(0,0,0,0.04);
 }
 
 /* ── Subtle image zoom on hover ── */
@@ -78,50 +72,82 @@ body {
   overflow: hidden;
 }
 .img-zoom img {
-  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .img-zoom:hover img {
-  transform: scale(1.05);
+  transform: scale(1.06);
+}
+
+/* ── Gradient text utility ── */
+.gradient-text {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #f04e2c 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Shimmer loading placeholder ── */
+@keyframes shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg, #f0eef6 25%, #e8e4f4 50%, #f0eef6 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
 }
 
 /* ── Section spacing ── */
 .section {
-  padding: 48px 0;
+  padding: 64px 0;
 }
 
 /* ── Refined link ── */
 a {
-  color: #2c3e7b;
+  color: #4f46e5;
   text-decoration: none;
   transition: color 0.2s;
 }
 a:hover {
-  color: #1a274f;
+  color: #3730a3;
 }
 
 /* ── Utility: visually-hidden ── */
 .sr-only {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0);
+  white-space: nowrap; border: 0;
 }
 
 /* ── Reduce motion ── */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
-  html {
-    scroll-behavior: auto;
-  }
+  html { scroll-behavior: auto; }
 }
+
+/* ── Pulse ring for CTA buttons ── */
+@keyframes pulse-ring {
+  0%   { box-shadow: 0 0 0 0 rgba(79,70,229,0.35); }
+  70%  { box-shadow: 0 0 0 12px rgba(79,70,229,0); }
+  100% { box-shadow: 0 0 0 0 rgba(79,70,229,0); }
+}
+.btn-pulse {
+  animation: pulse-ring 2.4s ease-out infinite;
+}
+
+/* ── Floating decoration dots ── */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-10px); }
+}
+.float-dot {
+  animation: float 4s ease-in-out infinite;
+}
+.float-dot:nth-child(2) { animation-delay: -1.3s; }
+.float-dot:nth-child(3) { animation-delay: -2.6s; }

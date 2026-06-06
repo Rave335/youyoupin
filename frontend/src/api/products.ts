@@ -8,5 +8,7 @@ export const productsAPI = {
 
   getHot: () => client.get('/products/hot'),
 
+  getHotSearch: (limit?: number) => client.get('/products/hot-search', { params: { limit } }),
+
   getReviews: (id: number) => client.get(`/products/${id}/reviews`),
 }

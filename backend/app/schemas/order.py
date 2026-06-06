@@ -18,6 +18,8 @@ class OrderCreate(BaseModel):
 class OrderItemResponse(BaseModel):
     id: int
     product_id: int
+    sku_id: int | None = None
+    sku_specs: dict | None = None
     product_name: str
     cover_image: str | None = None
     unit_price: float
@@ -37,6 +39,9 @@ class OrderResponse(BaseModel):
     address_snapshot: dict
     remark: str | None = None
     paid_at: datetime | None = None
+    tracking_number: str | None = None
+    carrier: str | None = None
+    shipped_at: datetime | None = None
     created_at: datetime
     items: list[OrderItemResponse] = []
 

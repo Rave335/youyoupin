@@ -1,4 +1,4 @@
-from sqlalchemy import Integer, String, Boolean, Text, func
+from sqlalchemy import Integer, String, Boolean
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy import ForeignKey
 

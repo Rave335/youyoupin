@@ -9,5 +9,12 @@ export const routes = [
   { path: '/login', name: '登录' },
   { path: '/register', name: '注册' },
   { path: '/profile', name: '个人中心' },
+  { path: '/payment/:orderId', name: '付款' },
+  { path: '/payment/return', name: '支付结果' },
   { path: '/customer-service', name: 'AI客服' },
+  { path: '/admin', name: '管理后台' },
+  { path: '/tickets', name: '我的工单' },
+  { path: '/flash-sale', name: '限时秒杀' },
+  { path: '/promotions', name: '优惠活动' },
+  { path: '/new-user', name: '新人礼包' },
 ]

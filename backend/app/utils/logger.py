@@ -1,4 +1,5 @@
 import sys
+import os
 from pathlib import Path
 from loguru import logger
 
@@ -17,7 +18,14 @@ logger.add(
     colorize=True,
 )
 
-logger.add(
+def _add_file_sink(path, **kwargs):
+    """Add a file sink; skip silently if the log dir is not writable (e.g. Docker mounts)."""
+    try:
+        logger.add(path, **kwargs)
+    except PermissionError:
+        pass
+
+_add_file_sink(
     LOG_DIR / "app_{time:YYYY-MM-DD}.json",
     format="{time} {level} {name} {function} {line} {message}",
     serialize=True,
@@ -27,7 +35,7 @@ logger.add(
     level="INFO",
 )
 
-logger.add(
+_add_file_sink(
     LOG_DIR / "error_{time:YYYY-MM-DD}.log",
     format="{time:YYYY-MM-DD HH:mm:ss} | {level} | {name}:{function}:{line} | {message}",
     rotation="00:00",
@@ -35,7 +43,7 @@ logger.add(
     level="ERROR",
 )
 
-logger.add(
+_add_file_sink(
     LOG_DIR / "business_{time:YYYY-MM-DD}.log",
     format="{time:YYYY-MM-DD HH:mm:ss} | {level} | {name} | {message}",
     rotation="00:00",

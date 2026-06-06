@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Row, Col, Select, Input, Pagination, Spin, Empty, Space, Typography } from 'antd'
+import { Row, Col, Select, Pagination, Spin, Empty, Typography } from 'antd'
 import { productsAPI } from '@/api/products'
 import ProductCard from '@/components/ProductCard'
 
@@ -72,14 +72,6 @@ export default function ProductList() {
         borderRadius: 12,
         border: '1px solid #eef0f4',
       }}>
-        <Input.Search
-          placeholder="搜索商品..."
-          allowClear
-          defaultValue={keyword}
-          onSearch={(val) => updateParams('keyword', val)}
-          style={{ width: 280 }}
-          size="large"
-        />
         <Select
           value={sort}
           onChange={(val) => updateParams('sort', val)}

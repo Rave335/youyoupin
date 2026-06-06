@@ -4,6 +4,7 @@ interface User {
   id: number
   username: string
   email: string
+  phone: string | null
   role: string
 }
 
@@ -19,17 +20,17 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
-  accessToken: localStorage.getItem('accessToken'),
-  refreshToken: localStorage.getItem('refreshToken'),
-  isAuthenticated: !!localStorage.getItem('accessToken'),
+  accessToken: sessionStorage.getItem('accessToken'),
+  refreshToken: sessionStorage.getItem('refreshToken'),
+  isAuthenticated: !!sessionStorage.getItem('accessToken'),
   login: (user, accessToken, refreshToken) => {
-    localStorage.setItem('accessToken', accessToken)
-    localStorage.setItem('refreshToken', refreshToken)
+    sessionStorage.setItem('accessToken', accessToken)
+    sessionStorage.setItem('refreshToken', refreshToken)
     set({ user, accessToken, refreshToken, isAuthenticated: true })
   },
   logout: () => {
-    localStorage.removeItem('accessToken')
-    localStorage.removeItem('refreshToken')
+    sessionStorage.removeItem('accessToken')
+    sessionStorage.removeItem('refreshToken')
     set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false })
   },
   setUser: (user) => set({ user }),

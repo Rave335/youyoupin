@@ -1,0 +1,7 @@
+name,slug,category,price,discount_price,stock,sales_count,description,detail_html,cover_image,status
+三星 S26 Ultra,,手机,9999,9499,80,0,骁龙 8 Gen 5 · 2亿像素 · 钛金属 · 5000mAh,,https://picsum.photos/seed/s26ultra/400/400,published
+索尼 WH-1000XM7,,耳机音箱,2999,,60,0,旗舰降噪 · 30h续航 · Hi-Res 认证 · 多设备连接,,https://picsum.photos/seed/sony-xm7/400/400,published
+戴尔 XPS 16,,"笔记本",12999,,25,0,Ultra 9 185H · 16寸4K OLED · 1.8kg · 触控屏,,https://picsum.photos/seed/xps16/400/400,published
+小米扫地机器人 S20,,生活日用,2499,1999,120,0,LDS激光导航 · 5000Pa吸力 · 自动集尘 · 米家APP,,https://picsum.photos/seed/mi-robot/400/400,published
+九阳破壁机 P199,,厨房电器,899,699,200,0,1.75L容量 · 8叶刀头 · 12小时预约 · 自动清洗,,https://picsum.photos/seed/joyoung/400/400,published
+北面羽绒服,,男装,2599,,150,0,700蓬鹅绒 · 防风防水 · 可收纳帽兜 · 三色,,https://picsum.photos/seed/northface/400/400,published

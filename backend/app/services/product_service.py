@@ -57,6 +57,8 @@ class ProductService:
             query = query.order_by(Product.price.desc())
         elif sort == "sales":
             query = query.order_by(Product.sales_count.desc())
+        elif sort == "newest":
+            query = query.order_by(Product.created_at.desc())
         else:
             query = query.order_by(Product.created_at.desc())
 
@@ -108,3 +110,13 @@ class ProductService:
             return [ProductResponse.model_validate(p) for p in products]
 
         return await CacheManager.get_or_set(cache_key, HOT_PRODUCTS_TTL, factory)
+
+    @staticmethod
+    async def get_products_by_ids(db: AsyncSession, ids: list[int]) -> list[ProductResponse]:
+        result = await db.execute(
+            select(Product).where(Product.id.in_(ids), Product.status == "published")
+        )
+        products = result.scalars().all()
+        id_order = {pid: i for i, pid in enumerate(ids)}
+        products.sort(key=lambda p: id_order.get(p.id, 999))
+        return [ProductResponse.model_validate(p) for p in products]

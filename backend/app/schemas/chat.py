@@ -26,3 +26,17 @@ class ChatSessionResponse(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class FAQItem(BaseModel):
+    question: str
+    answer: str
+
+
+class FAQResponse(BaseModel):
+    items: list[FAQItem]
+
+
+class FeedbackRequest(BaseModel):
+    message_id: int
+    rating: int

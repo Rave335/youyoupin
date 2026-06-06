@@ -1,16 +1,47 @@
 import { useEffect } from 'react'
 import { Outlet, useNavigate, Link } from 'react-router-dom'
-import { Layout as AntLayout, Button, Space, Badge } from 'antd'
-import { ShoppingCartOutlined, UserOutlined } from '@ant-design/icons'
+import { Layout as AntLayout, Button, Space, Badge, Dropdown, Avatar, Typography } from 'antd'
+import {
+  ShoppingCartOutlined,
+  UserOutlined,
+  OrderedListOutlined,
+  IdcardOutlined,
+  CustomerServiceOutlined,
+  LogoutOutlined,
+  EnvironmentOutlined,
+  SwapOutlined,
+  FileTextOutlined,
+  HeartOutlined,
+  EyeOutlined,
+  CarOutlined,
+} from '@ant-design/icons'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useCartStore } from '@/stores/useCartStore'
+import ChatWidget from '@/components/ChatWidget'
+import SearchBar from '@/components/SearchBar'
+import client from '@/api/client'
+import type { MenuProps } from 'antd'
 
 const { Header, Content, Footer } = AntLayout
+const { Text } = Typography
 
 export default function Layout() {
-  const { isAuthenticated, user, logout } = useAuthStore()
+  const { isAuthenticated, user, login, logout } = useAuthStore()
   const { totalCount, fetchCart } = useCartStore()
   const navigate = useNavigate()
+
+  // 页面刷新后恢复用户信息
+  useEffect(() => {
+    const token = sessionStorage.getItem('accessToken')
+    if (token && !user) {
+      client.get('/auth/me').then((res) => {
+        login(res.data, token, sessionStorage.getItem('refreshToken') || '')
+      }).catch(() => {
+        sessionStorage.removeItem('accessToken')
+        sessionStorage.removeItem('refreshToken')
+      })
+    }
+  }, [])
 
   useEffect(() => {
     if (isAuthenticated) fetchCart()
@@ -21,36 +52,145 @@ export default function Layout() {
     navigate('/')
   }
 
+  const handleSwitchAccount = () => {
+    logout()
+    navigate('/login', { replace: true })
+  }
+
+  const userMenuItems: MenuProps['items'] = [
+    {
+      key: 'user-info',
+      label: (
+        <div style={{ padding: '4px 0', cursor: 'default' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <Avatar
+              size={40}
+              style={{ backgroundColor: '#4f46e5', flexShrink: 0 }}
+              icon={<UserOutlined />}
+            />
+            <div>
+              <Text strong style={{ fontSize: 15 }}>{user?.username}</Text>
+              <br />
+              <Text type="secondary" style={{ fontSize: 12 }}>{user?.email}</Text>
+            </div>
+          </div>
+        </div>
+      ),
+      disabled: true,
+    },
+    { type: 'divider' },
+    {
+      key: 'orders',
+      icon: <OrderedListOutlined />,
+      label: '我的订单',
+      onClick: () => navigate('/orders'),
+    },
+    {
+      key: 'profile',
+      icon: <IdcardOutlined />,
+      label: '个人信息',
+      onClick: () => navigate('/profile'),
+    },
+    {
+      key: 'addresses',
+      icon: <EnvironmentOutlined />,
+      label: '收货地址',
+      onClick: () => navigate('/profile?tab=addresses'),
+    },
+    {
+      key: 'favorites',
+      icon: <HeartOutlined />,
+      label: '我的收藏',
+      onClick: () => navigate('/favorites'),
+    },
+    {
+      key: 'history',
+      icon: <EyeOutlined />,
+      label: '我的足迹',
+      onClick: () => navigate('/browsing-history'),
+    },
+    {
+      key: 'logistics',
+      icon: <CarOutlined />,
+      label: '物流信息',
+      onClick: () => navigate('/logistics'),
+    },
+    {
+      key: 'service',
+      icon: <CustomerServiceOutlined />,
+      label: 'AI 客服',
+      onClick: () => navigate('/customer-service'),
+    },
+    ...(user?.role === 'admin' || user?.role === 'customer_service' ? [{
+      key: 'tickets',
+      icon: <FileTextOutlined />,
+      label: '我的工单',
+      onClick: () => navigate('/tickets'),
+    }] : []),
+    { type: 'divider' },
+    ...(user?.role === 'admin' ? [{
+      key: 'admin',
+      icon: <ShoppingCartOutlined />,
+      label: '管理后台',
+      onClick: () => navigate('/admin'),
+    }] : []),
+    { type: 'divider' },
+    {
+      key: 'switch-account',
+      icon: <SwapOutlined />,
+      label: '切换账号',
+      onClick: handleSwitchAccount,
+    },
+    {
+      key: 'logout',
+      icon: <LogoutOutlined />,
+      label: '退出登录',
+      danger: true,
+      onClick: handleLogout,
+    },
+  ]
+
   return (
-    <AntLayout style={{ minHeight: '100vh', background: '#f8f9fb' }}>
+    <AntLayout style={{ minHeight: '100vh', background: '#faf9fe' }}>
       {/* ── Header ── */}
       <Header style={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        background: '#fff',
-        borderBottom: '1px solid #eef0f4',
+        background: 'rgba(255,255,255,0.85)',
+        backdropFilter: 'blur(12px)',
+        borderBottom: '1px solid #e8e6f0',
         padding: '0 32px',
         height: 64,
         position: 'sticky',
         top: 0,
         zIndex: 50,
+        boxShadow: '0 1px 4px rgba(0,0,0,0.03)',
       }}>
         {/* 左侧：Logo + 导航 */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 36 }}>
           <Link
             to="/"
             style={{
-              fontSize: 20,
-              fontWeight: 700,
-              color: '#1e1e24',
-              letterSpacing: '-0.01em',
+              fontSize: 21,
+              fontWeight: 750,
+              color: '#4f46e5',
+              letterSpacing: '-0.02em',
               textDecoration: 'none',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
             }}
           >
-            电商平台
+            <span style={{
+              display: 'inline-block',
+              width: 28, height: 28,
+              borderRadius: 8,
+              background: 'linear-gradient(135deg, #4f46e5, #6366f1)',
+            }} />
+            优有品
           </Link>
-          <div style={{ display: 'flex', gap: 4 }}>
+          <div style={{ display: 'flex', gap: 2 }}>
             {[
               { key: 'products', label: '全部商品', path: '/products' },
               { key: 'orders', label: '我的订单', path: '/orders' },
@@ -60,11 +200,11 @@ export default function Layout() {
                 type="text"
                 onClick={() => navigate(item.path)}
                 style={{
-                  color: '#5c6370',
-                  fontWeight: 500,
+                  color: '#475569',
+                  fontWeight: 520,
                   fontSize: 15,
                   height: 38,
-                  borderRadius: 8,
+                  borderRadius: 10,
                 }}
               >
                 {item.label}
@@ -73,8 +213,13 @@ export default function Layout() {
           </div>
         </div>
 
+        {/* 中间：搜索栏 */}
+        <div style={{ flex: 1, display: 'flex', justifyContent: 'center', padding: '0 24px' }}>
+          <SearchBar />
+        </div>
+
         {/* 右侧：购物车 + 用户 */}
-        <Space size={4}>
+        <Space size={6}>
           <Badge count={totalCount} size="small" offset={[-2, 2]}>
             <Button
               type="text"
@@ -84,27 +229,46 @@ export default function Layout() {
             />
           </Badge>
           {isAuthenticated ? (
-            <Button
-              type="text"
-              icon={<UserOutlined style={{ fontSize: 15 }} />}
-              onClick={() => navigate('/profile')}
-              style={{ height: 40, borderRadius: 10, fontWeight: 500, color: '#1e1e24' }}
-            >
-              {user?.username}
-            </Button>
+            <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
+              <div style={{
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '4px 10px',
+                borderRadius: 12,
+                background: '#f5f4fa',
+                transition: 'background 0.2s',
+              }}>
+                <Avatar
+                  size={32}
+                  style={{ backgroundColor: '#4f46e5', flexShrink: 0 }}
+                  icon={<UserOutlined />}
+                />
+                <Text strong style={{ fontSize: 14, maxWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {user?.username}
+                </Text>
+              </div>
+            </Dropdown>
           ) : (
-            <Space size={8}>
+            <Space size={6}>
               <Button
                 type="text"
                 onClick={() => navigate('/login')}
-                style={{ fontWeight: 500, height: 38, borderRadius: 8 }}
+                style={{ fontWeight: 520, height: 38, borderRadius: 10 }}
               >
                 登录
               </Button>
               <Button
                 type="primary"
                 onClick={() => navigate('/register')}
-                style={{ fontWeight: 600, height: 38, borderRadius: 8 }}
+                style={{
+                  fontWeight: 620,
+                  height: 38,
+                  borderRadius: 10,
+                  background: 'linear-gradient(135deg, #4f46e5, #6366f1)',
+                  border: 'none',
+                }}
               >
                 注册
               </Button>
@@ -120,10 +284,13 @@ export default function Layout() {
         </div>
       </Content>
 
+      {/* AI 客服悬浮小窗 */}
+      <ChatWidget />
+
       {/* ── Footer ── */}
       <Footer style={{
-        background: '#f0f2f5',
-        borderTop: '1px solid #eef0f4',
+        background: '#f5f4fa',
+        borderTop: '1px solid #e8e6f0',
         padding: '28px 32px',
       }}>
         <div style={{
@@ -135,8 +302,8 @@ export default function Layout() {
           flexWrap: 'wrap',
           gap: 16,
         }}>
-          <span style={{ color: '#8c93a0', fontSize: 14 }}>
-            电商平台 &copy;{new Date().getFullYear()} - 品质生活，从这里开始
+          <span style={{ color: '#94a3b8', fontSize: 14 }}>
+            优有品 &copy;{new Date().getFullYear()} - 品质生活，从这里开始
           </span>
           <div style={{ display: 'flex', gap: 24 }}>
             {[
@@ -146,7 +313,7 @@ export default function Layout() {
               <a
                 key={item.key}
                 onClick={() => navigate(item.path)}
-                style={{ color: '#5c6370', fontSize: 14, cursor: 'pointer', fontWeight: 500 }}
+                style={{ color: '#475569', fontSize: 14, cursor: 'pointer', fontWeight: 500 }}
               >
                 {item.label}
               </a>

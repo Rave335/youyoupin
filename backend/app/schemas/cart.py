@@ -3,6 +3,7 @@ from pydantic import BaseModel
 
 class CartItemCreate(BaseModel):
     product_id: int
+    sku_id: int | None = None
     quantity: int = 1
 
 
@@ -13,6 +14,7 @@ class CartItemUpdate(BaseModel):
 class CartItemResponse(BaseModel):
     id: int
     product_id: int
+    sku_id: int | None = None
     product_name: str
     cover_image: str | None = None
     price: float

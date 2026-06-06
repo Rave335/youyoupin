@@ -3,13 +3,25 @@ from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, func
-from sqlalchemy.orm import selectinload
+from sqlalchemy import select, func, update
 
 from app.models.order import Order, OrderItem
 from app.models.cart import CartItem
 from app.models.product import Product
 from app.schemas.order import OrderCreate, OrderResponse, OrderItemResponse
+from app.utils.distributed_lock import DistributedLock
+
+
+async def _deduct_stock_atomic(db: AsyncSession, product_id: int, quantity: int) -> bool:
+    """原子扣减库存：UPDATE ... SET stock = stock - :qty WHERE stock >= :qty。
+    返回 True 表示扣减成功，False 表示库存不足。"""
+    stmt = (
+        update(Product)
+        .where(Product.id == product_id, Product.stock >= quantity)
+        .values(stock=Product.stock - quantity)
+    )
+    result = await db.execute(stmt)
+    return result.rowcount > 0
 
 
 class OrderService:
@@ -20,6 +32,7 @@ class OrderService:
 
     @staticmethod
     async def create_order(db: AsyncSession, user_id: int, data: OrderCreate) -> OrderResponse:
+        # 1. 读购物车
         cart_result = await db.execute(
             select(CartItem).where(CartItem.user_id == user_id)
         )
@@ -28,65 +41,93 @@ class OrderService:
         if not cart_items:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="购物车为空")
 
-        order_items = []
-        total_amount = 0.0
+        # 2. 获取分布式锁 — 按 product_id 排序避免死锁
+        product_ids = sorted({ci.product_id for ci in cart_items})
+        locks: list[tuple[int, str]] = []  # [(product_id, token), ...]
 
-        for ci in cart_items:
-            product = await db.get(Product, ci.product_id)
-            if not product or product.status != "published":
-                continue
-            if product.stock < ci.quantity:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=f"商品「{product.name}」库存不足（剩余 {product.stock}）",
-                )
-            unit_price = float(product.discount_price) if product.discount_price else float(product.price)
-            subtotal = round(unit_price * ci.quantity, 2)
-            total_amount += subtotal
+        try:
+            for pid in product_ids:
+                token = await DistributedLock.acquire(f"product:{pid}", ttl=10, retry=5)
+                if token is not None:
+                    locks.append((pid, token))
+                # Redis 不可用时降级为仅 DB 原子扣减保护
 
-            order_items.append({
-                "product": product,
-                "cart_item": ci,
-                "unit_price": unit_price,
-                "subtotal": subtotal,
-            })
+            # 3. 原子扣减库存
+            order_items_data = []
+            total_amount = 0.0
 
-        actual_amount = round(total_amount, 2)
-        order = Order(
-            order_no=OrderService._generate_order_no(),
-            user_id=user_id,
-            status="pending_payment",
-            total_amount=actual_amount,
-            discount_amount=0,
-            actual_amount=actual_amount,
-            address_snapshot=data.address_snapshot,
-            remark=data.remark,
-        )
-        db.add(order)
-        await db.flush()
+            for ci in cart_items:
+                product = await db.get(Product, ci.product_id)
+                if not product or product.status != "published":
+                    continue
 
-        for oi in order_items:
-            product = oi["product"]
-            ci = oi["cart_item"]
-            order_item = OrderItem(
-                order_id=order.id,
-                product_id=product.id,
-                product_name=product.name,
-                cover_image=product.cover_image,
-                unit_price=oi["unit_price"],
-                quantity=ci.quantity,
-                subtotal=oi["subtotal"],
+                success = await _deduct_stock_atomic(db, ci.product_id, ci.quantity)
+                if not success:
+                    # 重新读取最新库存
+                    await db.refresh(product)
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail=f"商品「{product.name}」库存不足（剩余 {product.stock}），"
+                               f"需要 {ci.quantity} 件",
+                    )
+
+                unit_price = float(product.discount_price) if product.discount_price else float(product.price)
+                subtotal = round(unit_price * ci.quantity, 2)
+                total_amount += subtotal
+
+                order_items_data.append({
+                    "product": product,
+                    "cart_item": ci,
+                    "unit_price": unit_price,
+                    "subtotal": subtotal,
+                })
+
+            # 4. 创建订单（满200减30）
+            discount_amount = 30.0 if total_amount >= 200 else 0.0
+            actual_amount = round(total_amount - discount_amount, 2)
+            order = Order(
+                order_no=OrderService._generate_order_no(),
+                user_id=user_id,
+                status="pending_payment",
+                total_amount=round(total_amount, 2),
+                discount_amount=discount_amount,
+                actual_amount=actual_amount,
+                address_snapshot=data.address_snapshot,
+                remark=data.remark,
             )
-            db.add(order_item)
-            product.stock -= ci.quantity
+            db.add(order)
+            await db.flush()
 
-        # 清空购物车
-        for ci in cart_items:
-            await db.delete(ci)
+            for oi in order_items_data:
+                db.add(OrderItem(
+                    order_id=order.id,
+                    product_id=oi["product"].id,
+                    product_name=oi["product"].name,
+                    cover_image=oi["product"].cover_image,
+                    unit_price=oi["unit_price"],
+                    quantity=oi["cart_item"].quantity,
+                    subtotal=oi["subtotal"],
+                ))
 
-        await db.commit()
-        await db.refresh(order)
+            # 5. 清空购物车
+            for ci in cart_items:
+                await db.delete(ci)
 
+            await db.commit()
+            await db.refresh(order)
+
+        except HTTPException:
+            await db.rollback()
+            raise
+        except Exception:
+            await db.rollback()
+            raise
+        finally:
+            # 6. 释放所有锁
+            for pid, token in locks:
+                await DistributedLock.release(f"product:{pid}", token)
+
+        # 7. 组装响应
         items_result = await db.execute(
             select(OrderItem).where(OrderItem.order_id == order.id)
         )
@@ -186,7 +227,7 @@ class OrderService:
     @staticmethod
     async def cancel_order(db: AsyncSession, user_id: int, order_id: int) -> OrderResponse:
         result = await db.execute(
-            select(Order).where(Order.id == order_id, Order.user_id == user_id)
+            select(Order).where(Order.id == order_id, Order.user_id == user_id).with_for_update()
         )
         order = result.scalar_one_or_none()
         if not order:
@@ -196,15 +237,17 @@ class OrderService:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="当前状态不可取消")
 
         order.status = "cancelled"
+        order.version += 1
 
-        # 恢复库存
         items_result = await db.execute(
             select(OrderItem).where(OrderItem.order_id == order.id)
         )
         for oi in items_result.scalars().all():
-            product = await db.get(Product, oi.product_id)
-            if product:
-                product.stock += oi.quantity
+            await db.execute(
+                update(Product)
+                .where(Product.id == oi.product_id)
+                .values(stock=Product.stock + oi.quantity)
+            )
 
         await db.commit()
         await db.refresh(order)
@@ -213,7 +256,7 @@ class OrderService:
     @staticmethod
     async def confirm_order(db: AsyncSession, user_id: int, order_id: int) -> OrderResponse:
         result = await db.execute(
-            select(Order).where(Order.id == order_id, Order.user_id == user_id)
+            select(Order).where(Order.id == order_id, Order.user_id == user_id).with_for_update()
         )
         order = result.scalar_one_or_none()
         if not order:
@@ -223,6 +266,7 @@ class OrderService:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="仅已发货订单可确认收货")
 
         order.status = "completed"
+        order.version += 1
         await db.commit()
         await db.refresh(order)
         return await OrderService.get_order(db, user_id, order_id)

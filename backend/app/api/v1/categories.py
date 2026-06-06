@@ -1,12 +1,11 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
-
 from app.database import get_db
 from app.models.category import Category
 from app.schemas.product import CategoryResponse
 from app.cache.cache_manager import CacheManager, CATEGORY_TREE_TTL
-
+from typing import List
 router = APIRouter()
 
 
@@ -31,7 +30,7 @@ async def list_categories(db: AsyncSession = Depends(get_db)):
         result = await db.execute(
             select(Category).where(Category.is_active == True).order_by(Category.sort_order)
         )
-        categories = result.scalars().all()
+        categories:List[Category] = result.scalars().all()
         return _build_tree(categories)
 
     return await CacheManager.get_or_set(

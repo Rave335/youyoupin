@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { Row, Col, Image, Typography, Button, Tag, Spin, message, Divider, InputNumber } from 'antd'
-import { ShoppingCartOutlined, ThunderboltOutlined } from '@ant-design/icons'
+import { Row, Col, Image, Typography, Button, Tag, Spin, message, Divider, InputNumber, Rate, List, Form, Input, Card, Popconfirm, Alert } from 'antd'
+import { ShoppingCartOutlined, ThunderboltOutlined, StarOutlined, CheckCircleOutlined, HeartOutlined, HeartFilled, CustomerServiceOutlined } from '@ant-design/icons'
 import { productsAPI } from '@/api/products'
-import { cartAPI } from '@/api/cart'
+import { favoritesAPI } from '@/api/favorites'
 import { useAuthStore } from '@/stores/useAuthStore'
+import { useCartStore } from '@/stores/useCartStore'
+import { useChatStore } from '@/stores/useChatStore'
+import client from '@/api/client'
 
 const { Title, Paragraph, Text } = Typography
 
@@ -14,6 +17,15 @@ export default function ProductDetail() {
   const [loading, setLoading] = useState(true)
   const [quantity, setQuantity] = useState(1)
   const [adding, setAdding] = useState(false)
+  const [reviews, setReviews] = useState<any[]>([])
+  const [reviewsTotal, setReviewsTotal] = useState(0)
+  const [currentUserId, setCurrentUserId] = useState<number | null>(null)
+  const [reviewForm] = Form.useForm()
+  const [submittingReview, setSubmittingReview] = useState(false)
+  const [canReview, setCanReview] = useState(false)
+  const [alreadyReviewed, setAlreadyReviewed] = useState(false)
+  const [favorited, setFavorited] = useState(false)
+  const [favToggling, setFavToggling] = useState(false)
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
   const navigate = useNavigate()
 
@@ -22,7 +34,74 @@ export default function ProductDetail() {
     productsAPI.getById(Number(id))
       .then((res) => setProduct(res.data))
       .finally(() => setLoading(false))
-  }, [id])
+    loadReviews()
+    if (isAuthenticated) {
+      checkCanReview()
+      favoritesAPI.check(Number(id)).then((res) => setFavorited(res.data.favorited)).catch(() => {})
+      client.post('/browsing-history', { product_id: Number(id) }).catch(() => {})
+    }
+  }, [id, isAuthenticated])
+
+  const loadReviews = async () => {
+    try {
+      const res = await client.get(`/reviews/products/${id}/reviews`)
+      setReviews(res.data.items || [])
+      setReviewsTotal(res.data.total || 0)
+      setCurrentUserId(res.data.current_user_id ?? null)
+    } catch {}
+  }
+
+  const checkCanReview = async () => {
+    try {
+      const res = await client.get(`/reviews/products/${id}/can-review`)
+      setCanReview(res.data.can_review ?? false)
+      setAlreadyReviewed(res.data.already_reviewed ?? false)
+    } catch { setCanReview(false); setAlreadyReviewed(false) }
+  }
+
+  const handleSubmitReview = async (values: { rating: number; content: string }) => {
+    setSubmittingReview(true)
+    try {
+      await client.post(`/reviews/products/${id}/reviews`, values)
+      message.success('评价提交成功')
+      reviewForm.resetFields()
+      loadReviews()
+      checkCanReview()
+    } catch (err: any) {
+      message.error(err.response?.data?.detail || '评价失败')
+    } finally {
+      setSubmittingReview(false)
+    }
+  }
+
+  const handleDeleteReview = async (reviewId: number) => {
+    try {
+      await client.delete(`/reviews/${reviewId}`)
+      message.success('评价已删除')
+      loadReviews()
+      checkCanReview()
+    } catch {
+      message.error('删除失败')
+    }
+  }
+
+  const toggleFavorite = async () => {
+    if (!isAuthenticated) { message.warning('请先登录'); navigate('/login'); return }
+    setFavToggling(true)
+    try {
+      if (favorited) {
+        await favoritesAPI.remove(Number(id))
+        setFavorited(false)
+        message.success('已取消收藏')
+      } else {
+        await favoritesAPI.add(Number(id))
+        setFavorited(true)
+        message.success('已收藏')
+      }
+    } catch (err: any) {
+      if (err.response?.status !== 409) message.error('操作失败')
+    } finally { setFavToggling(false) }
+  }
 
   const handleAddToCart = async () => {
     if (!isAuthenticated) {
@@ -32,7 +111,7 @@ export default function ProductDetail() {
     }
     setAdding(true)
     try {
-      await cartAPI.addItem({ product_id: Number(id), quantity })
+      await useCartStore.getState().addItem(Number(id), quantity)
       message.success('已添加到购物车')
     } catch (err: any) {
       message.error(err.response?.data?.detail || '添加失败')
@@ -62,7 +141,7 @@ export default function ProductDetail() {
             boxShadow: '0 4px 24px rgba(0,0,0,0.06)',
           }}>
             <Image
-              src={product.cover_image || 'https://picsum.photos/seed/default/600/600'}
+              src={product.cover_image || `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600"><rect fill="#e8e6f0" width="600" height="600"/><text fill="#94a3b8" font-size="72" font-family="sans-serif" x="300" y="330" text-anchor="middle">${product.name.slice(0,2)}</text></svg>`)}`}
               alt={product.name}
               style={{ width: '100%', display: 'block' }}
               preview={{ mask: '点击查看大图' }}
@@ -75,7 +154,7 @@ export default function ProductDetail() {
           <div style={{ maxWidth: 480 }}>
             {hasDiscount && (
               <Tag
-                color="#e85d3a"
+                color="#f04e2c"
                 style={{ borderRadius: 4, fontWeight: 600, marginBottom: 12, fontSize: 13 }}
               >
                 限时优惠 -{discountPct}%
@@ -161,16 +240,159 @@ export default function ProductDetail() {
                   paddingInline: 28,
                   fontSize: 16,
                   fontWeight: 600,
-                  borderColor: '#e85d3a',
-                  color: '#e85d3a',
+                  borderColor: '#f04e2c',
+                  color: '#f04e2c',
                 }}
               >
                 立即购买
+              </Button>
+              <Button
+                size="large"
+                icon={favorited ? <HeartFilled /> : <HeartOutlined />}
+                loading={favToggling}
+                onClick={toggleFavorite}
+                style={{
+                  height: 48, width: 48,
+                  fontSize: 20,
+                  color: favorited ? '#e85d3a' : '#8c93a0',
+                }}
+              />
+              <Button
+                size="large"
+                icon={<CustomerServiceOutlined />}
+                onClick={() => {
+                  const store = useChatStore.getState()
+                  store.setContextProduct({ id: product.id, name: product.name })
+                  store.setOpen(true)
+                }}
+                style={{
+                  height: 48,
+                  paddingInline: 20,
+                  fontSize: 15,
+                  fontWeight: 600,
+                  borderRadius: 10,
+                  borderColor: '#4f46e5',
+                  color: '#4f46e5',
+                }}
+              >
+                咨询客服
               </Button>
             </div>
           </div>
         </Col>
       </Row>
+
+      {/* 评价区域 */}
+      <Divider />
+      <div style={{ marginTop: 32 }}>
+        <Title level={4}>
+          <StarOutlined style={{ marginRight: 8, color: '#faad14' }} />
+          商品评价
+          {product.rating > 0 && (
+            <span style={{ fontSize: 16, fontWeight: 400, marginLeft: 12, color: '#5c6370' }}>
+              {product.rating} 分
+            </span>
+          )}
+          <Text style={{ fontSize: 14, fontWeight: 400, color: '#8c93a0', marginLeft: 8 }}>
+            ({reviewsTotal} 条评价)
+          </Text>
+        </Title>
+
+        {/* 评价列表 */}
+        <List
+          dataSource={reviews}
+          locale={{ emptyText: '暂无评价，成为第一个评价的人吧' }}
+          renderItem={(review: any) => {
+            const isOwner = currentUserId !== null && review.user_id === currentUserId
+            return (
+              <List.Item
+                actions={[
+                  isOwner && (
+                    <Popconfirm
+                      key="delete"
+                      title="确认删除该评价？"
+                      onConfirm={() => handleDeleteReview(review.id)}
+                      okText="确认"
+                      cancelText="取消"
+                    >
+                      <Button type="link" danger size="small">删除</Button>
+                    </Popconfirm>
+                  ),
+                ].filter(Boolean)}
+              >
+                <List.Item.Meta
+                  title={
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontWeight: 600 }}>{review.username || '匿名用户'}</span>
+                      <Rate disabled value={review.rating} style={{ fontSize: 14 }} />
+                      {isOwner && (
+                        <Tag style={{ fontSize: 11, borderRadius: 4 }}>我的评价</Tag>
+                      )}
+                    </div>
+                  }
+                  description={
+                    <div>
+                      {review.content && <Text style={{ color: '#5c6370' }}>{review.content}</Text>}
+                      <Text style={{ fontSize: 12, color: '#bfc5ce', display: 'block', marginTop: 4 }}>
+                        {new Date(review.created_at).toLocaleDateString()}
+                      </Text>
+                    </div>
+                  }
+                />
+              </List.Item>
+            )
+          }}
+        />
+
+        {/* 评价表单 */}
+        {isAuthenticated ? (
+          alreadyReviewed ? (
+            <Alert
+              type="info"
+              showIcon
+              icon={<CheckCircleOutlined />}
+              message="您已评价过该商品"
+              style={{ marginTop: 16, borderRadius: 10 }}
+            />
+          ) : canReview ? (
+            <Card style={{ marginTop: 16, borderRadius: 12 }}>
+              <Form form={reviewForm} layout="vertical" onFinish={handleSubmitReview}>
+                <Form.Item
+                  name="rating"
+                  label="评分"
+                  rules={[{ required: true, message: '请选择评分' }]}
+                >
+                  <Rate />
+                </Form.Item>
+                <Form.Item name="content" label="评价内容">
+                  <Input.TextArea rows={3} placeholder="分享您的使用体验（选填）" maxLength={1000} />
+                </Form.Item>
+                <Form.Item>
+                  <Button type="primary" htmlType="submit" loading={submittingReview}>
+                    提交评价
+                  </Button>
+                </Form.Item>
+              </Form>
+            </Card>
+          ) : (
+            <Alert
+              type="warning"
+              showIcon
+              message="完成订单后即可评价"
+              description="您需要完成一笔包含该商品的订单后才能发表评价。"
+              style={{ marginTop: 16, borderRadius: 10 }}
+            />
+          )
+        ) : (
+          <Alert
+            type="info"
+            showIcon
+            message="登录后可评价"
+            description="请先登录，购买并完成订单后即可评价该商品。"
+            style={{ marginTop: 16, borderRadius: 10 }}
+          />
+        )}
+      </div>
     </div>
   )
 }

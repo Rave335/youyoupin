@@ -3,15 +3,15 @@ import asyncio
 import aio_pika
 from app.config import settings
 from app.utils.logger import logger
-
+from collections.abc import Callable
 
 class Consumer:
     _connection: aio_pika.RobustConnection | None = None
     _channel: aio_pika.RobustChannel | None = None
-    _handlers: dict[str, callable] = {}
+    _handlers: dict[str, Callable] = {}
 
     @classmethod
-    def register(cls, queue_name: str, handler: callable):
+    def register(cls, queue_name: str, handler: Callable):
         cls._handlers[queue_name] = handler
         logger.info(f"Registered handler for queue: {queue_name}")
 
@@ -39,7 +39,7 @@ class Consumer:
                 logger.info(f"Consuming queue: {name}")
 
     @classmethod
-    async def _on_message(cls, message: aio_pika.IncomingMessage, handler: callable):
+    async def _on_message(cls, message: aio_pika.IncomingMessage, handler: Callable):
         async with message.process():
             try:
                 body = json.loads(message.body.decode())

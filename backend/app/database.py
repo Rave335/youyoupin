@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
 from sqlalchemy.orm import DeclarativeBase
-
+from typing import AsyncGenerator
 from app.config import settings
 
 
@@ -29,10 +29,15 @@ def _get_sessionmaker():
     return _sessionmaker
 
 
-async def get_db() -> AsyncSession:
+async def get_db() -> AsyncGenerator[AsyncSession,None]:
     maker = _get_sessionmaker()
     async with maker() as session:
         try:
             yield session
         finally:
             await session.close()
+
+
+def async_session_factory():
+    """返回 async sessionmaker，用于需要手动管理 session 生命周期的场景（如 WebSocket）。"""
+    return _get_sessionmaker()()
