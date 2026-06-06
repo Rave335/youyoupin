@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Form, Input, Button, Typography, message, App } from 'antd'
+import { Form, Input, Button, Typography, message } from 'antd'
 import { LockOutlined, MailOutlined, ShopOutlined } from '@ant-design/icons'
 import { authAPI } from '@/api/auth'
 import { useAuthStore } from '@/stores/useAuthStore'
@@ -17,7 +17,6 @@ export default function AdminLogin() {
     try {
       const res = await authAPI.login(values)
       const { access_token, refresh_token } = res.data
-      // 保存 token 后获取用户信息
       sessionStorage.setItem('accessToken', access_token)
       sessionStorage.setItem('refreshToken', refresh_token)
       const meRes = await authAPI.getMe()
@@ -46,85 +45,88 @@ export default function AdminLogin() {
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
-      background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%)',
+      background: '#f5f5f5',
     }}>
-      <div style={{
-        width: 400,
-        padding: '48px 40px',
-        background: 'rgba(255,255,255,0.03)',
-        borderRadius: 16,
-        border: '1px solid rgba(255,255,255,0.08)',
-        backdropFilter: 'blur(20px)',
-      }}>
+      <div style={{ width: 380 }}>
         {/* Logo */}
-        <div style={{ textAlign: 'center', marginBottom: 36 }}>
+        <div style={{ textAlign: 'center', marginBottom: 32 }}>
           <div style={{
             width: 48, height: 48, borderRadius: 12,
-            background: 'linear-gradient(135deg, #4f46e5, #6366f1)',
-            margin: '0 auto 16px',
-          }} />
-          <Title level={3} style={{ color: '#fff', margin: 0, letterSpacing: 2 }}>
-            后台管理
+            background: '#141414',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            margin: '0 auto 20px',
+          }}>
+            <Text style={{ color: '#fff', fontSize: 20, fontWeight: 700 }}>优</Text>
+          </div>
+          <Title level={3} style={{ margin: 0, fontWeight: 700, color: '#141414' }}>
+            管理后台
           </Title>
-          <Text style={{ color: 'rgba(255,255,255,0.45)', fontSize: 14 }}>
+          <Text style={{ color: '#999', fontSize: 14, marginTop: 4, display: 'block' }}>
             请使用管理员账号登录
           </Text>
         </div>
 
-        <Form onFinish={handleSubmit} size="large">
-          <Form.Item name="email" rules={[{ required: true, message: '请输入管理员邮箱' }]}>
-            <Input
-              prefix={<MailOutlined style={{ color: 'rgba(255,255,255,0.35)' }} />}
-              placeholder="管理员邮箱"
-              style={{
-                background: 'rgba(255,255,255,0.06)',
-                border: '1px solid rgba(255,255,255,0.1)',
-                borderRadius: 10,
-                color: '#fff',
-                height: 48,
-              }}
-            />
-          </Form.Item>
-
-          <Form.Item name="password" rules={[{ required: true, message: '请输入密码' }]}>
-            <Input.Password
-              prefix={<LockOutlined style={{ color: 'rgba(255,255,255,0.35)' }} />}
-              placeholder="密码"
-              style={{
-                background: 'rgba(255,255,255,0.06)',
-                border: '1px solid rgba(255,255,255,0.1)',
-                borderRadius: 10,
-                height: 48,
-              }}
-            />
-          </Form.Item>
-
-          <Form.Item style={{ marginBottom: 12 }}>
-            <Button
-              type="primary"
-              htmlType="submit"
-              loading={loading}
-              block
-              style={{
-                height: 48,
-                borderRadius: 10,
-                background: 'linear-gradient(135deg, #4f46e5, #6366f1)',
-                border: 'none',
-                fontWeight: 600,
-                fontSize: 16,
-              }}
+        {/* 登录卡片 */}
+        <div style={{
+          background: '#fff',
+          borderRadius: 16,
+          padding: '36px 32px',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04)',
+          border: '1px solid #ebebeb',
+        }}>
+          <Form onFinish={handleSubmit} size="large" layout="vertical">
+            <Form.Item
+              name="email"
+              label={<span style={{ color: '#333', fontWeight: 500, fontSize: 13 }}>邮箱</span>}
+              rules={[{ required: true, message: '请输入管理员邮箱' }]}
             >
-              登 录
-            </Button>
-          </Form.Item>
-        </Form>
+              <Input
+                prefix={<MailOutlined style={{ color: '#bbb' }} />}
+                placeholder="admin@example.com"
+                style={{ borderRadius: 10, height: 46 }}
+              />
+            </Form.Item>
 
-        <div style={{ textAlign: 'center' }}>
+            <Form.Item
+              name="password"
+              label={<span style={{ color: '#333', fontWeight: 500, fontSize: 13 }}>密码</span>}
+              rules={[{ required: true, message: '请输入密码' }]}
+              style={{ marginBottom: 24 }}
+            >
+              <Input.Password
+                prefix={<LockOutlined style={{ color: '#bbb' }} />}
+                placeholder="········"
+                style={{ borderRadius: 10, height: 46 }}
+              />
+            </Form.Item>
+
+            <Form.Item style={{ marginBottom: 0 }}>
+              <Button
+                type="primary"
+                htmlType="submit"
+                loading={loading}
+                block
+                style={{
+                  height: 46,
+                  borderRadius: 10,
+                  background: '#141414',
+                  border: 'none',
+                  fontWeight: 600,
+                  fontSize: 15,
+                }}
+              >
+                登 录
+              </Button>
+            </Form.Item>
+          </Form>
+        </div>
+
+        <div style={{ textAlign: 'center', marginTop: 24 }}>
           <Button
             type="link"
             icon={<ShopOutlined />}
             onClick={() => navigate('/')}
-            style={{ color: 'rgba(255,255,255,0.45)' }}
+            style={{ color: '#999' }}
           >
             返回商城首页
           </Button>

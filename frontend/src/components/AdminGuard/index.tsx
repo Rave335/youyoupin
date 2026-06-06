@@ -48,7 +48,7 @@ export default function AdminGuard() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        background: '#0f172a',
+        background: '#f5f5f5',
       }}>
         <Spin size="large" />
       </div>
