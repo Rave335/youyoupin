@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom'
 import Layout from '@/components/Layout'
+import AdminLayout from '@/components/AdminLayout'
 import Home from '@/pages/Home'
 import ProductList from '@/pages/ProductList'
 import ProductDetail from '@/pages/ProductDetail'
@@ -13,7 +14,14 @@ import UserProfile from '@/pages/UserProfile'
 import Payment from '@/pages/Payment'
 import PaymentReturn from '@/pages/PaymentReturn'
 import CustomerService from '@/pages/CustomerService'
-import Admin from '@/pages/Admin'
+import AdminDashboard from '@/pages/Admin/Dashboard'
+import AdminProducts from '@/pages/Admin/Products'
+import AdminCategories from '@/pages/Admin/Categories'
+import AdminOrders from '@/pages/Admin/Orders'
+import AdminKnowledge from '@/pages/Admin/Knowledge'
+import AdminTickets from '@/pages/Admin/Tickets'
+import AdminUsers from '@/pages/Admin/Users'
+import AdminAfterSales from '@/pages/Admin/AfterSales'
 import MyTickets from '@/pages/MyTickets'
 import FlashSale from '@/pages/FlashSale'
 import Promotions from '@/pages/Promotions'
@@ -39,7 +47,6 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/profile" element={<UserProfile />} />
         <Route path="/customer-service" element={<CustomerService />} />
-        <Route path="/admin" element={<Admin />} />
         <Route path="/tickets" element={<MyTickets />} />
         <Route path="/flash-sale" element={<FlashSale />} />
         <Route path="/promotions" element={<Promotions />} />
@@ -47,6 +54,18 @@ function App() {
         <Route path="/favorites" element={<Favorites />} />
         <Route path="/browsing-history" element={<BrowsingHistory />} />
         <Route path="/logistics" element={<Logistics />} />
+      </Route>
+
+      {/* 后台管理系统 - 独立布局 */}
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<AdminDashboard />} />
+        <Route path="products" element={<AdminProducts />} />
+        <Route path="categories" element={<AdminCategories />} />
+        <Route path="orders" element={<AdminOrders />} />
+        <Route path="knowledge" element={<AdminKnowledge />} />
+        <Route path="tickets" element={<AdminTickets />} />
+        <Route path="users" element={<AdminUsers />} />
+        <Route path="after-sales" element={<AdminAfterSales />} />
       </Route>
     </Routes>
   )
