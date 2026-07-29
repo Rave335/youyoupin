@@ -1,7 +1,9 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.api.v1 import auth, products, categories, cart, orders, payments, reviews, chat, addresses, admin, tickets, flash_sale, favorites, browsing_history, after_sales
@@ -13,6 +15,7 @@ from app.utils.logger import logger
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    settings.validate_runtime()
     # 启动：初始化热卖排行榜 ZSET
     try:
         from app.cache.hot_ranking import HotRankingService
@@ -32,6 +35,9 @@ app = FastAPI(
 setup_cors(app)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RateLimitMiddleware)
+uploads_dir = Path(__file__).resolve().parent / "uploads"
+uploads_dir.mkdir(parents=True, exist_ok=True)
+app.mount("/uploads", StaticFiles(directory=uploads_dir), name="uploads")
 
 # API v1 路由
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["Auth"])

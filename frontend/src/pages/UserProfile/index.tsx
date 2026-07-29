@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   Card,
+  Avatar,
   Tabs,
   Form,
   Input,
@@ -39,7 +40,9 @@ export default function UserProfile() {
   const { user, login, logout } = useAuthStore()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'profile')
+  const [activeTab, setActiveTab] = useState(
+    searchParams.get('tab') === 'addresses' ? 'addresses' : 'profile'
+  )
   const [profileForm] = Form.useForm()
   const [passwordForm] = Form.useForm()
   const [addressForm] = Form.useForm()
@@ -50,6 +53,10 @@ export default function UserProfile() {
   const [addressModalOpen, setAddressModalOpen] = useState(false)
   const [editingAddress, setEditingAddress] = useState<Address | null>(null)
   const [savingAddress, setSavingAddress] = useState(false)
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
+  const [avatarFile, setAvatarFile] = useState<File | null>(null)
+  const [savingAvatar, setSavingAvatar] = useState(false)
+  const avatarInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     profileForm.setFieldsValue({
@@ -57,6 +64,8 @@ export default function UserProfile() {
       email: user?.email || '',
       phone: user?.phone || '',
     })
+    setAvatarPreview(user?.avatar_url || null)
+    setAvatarFile(null)
     loadAddresses()
   }, [user])
 
@@ -101,6 +110,72 @@ export default function UserProfile() {
       message.error(err.response?.data?.detail || '密码修改失败')
     } finally {
       setSavingPassword(false)
+    }
+  }
+
+  const handleAvatarSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      message.error('头像仅支持 JPEG、PNG 或 WebP 图片')
+      return
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      message.error('头像图片不能超过 2MB')
+      return
+    }
+
+    const reader = new FileReader()
+    reader.onload = () => setAvatarPreview(reader.result as string)
+    reader.readAsDataURL(file)
+    setAvatarFile(file)
+  }
+
+  const handleSaveAvatar = async () => {
+    if (!avatarFile) {
+      message.info('请先选择头像图片')
+      return
+    }
+
+    setSavingAvatar(true)
+    try {
+      const res = await authAPI.uploadAvatar(avatarFile)
+      if (user) {
+        login({ ...user, ...res.data }, sessionStorage.getItem('accessToken')!, sessionStorage.getItem('refreshToken')!)
+      }
+      setAvatarFile(null)
+      setAvatarPreview(res.data.avatar_url || null)
+      message.success('头像已保存')
+    } catch (err: any) {
+      message.error(err.response?.data?.detail || '头像上传失败')
+    } finally {
+      setSavingAvatar(false)
+    }
+  }
+
+  const handleDeleteAvatar = async () => {
+    if (avatarFile) {
+      setAvatarFile(null)
+      setAvatarPreview(user?.avatar_url || null)
+      return
+    }
+    if (!user?.avatar_url) {
+      message.info('当前没有头像可删除')
+      return
+    }
+
+    setSavingAvatar(true)
+    try {
+      const res = await authAPI.deleteAvatar()
+      login({ ...user, ...res.data }, sessionStorage.getItem('accessToken')!, sessionStorage.getItem('refreshToken')!)
+      setAvatarPreview(null)
+      message.success('头像已删除')
+    } catch (err: any) {
+      message.error(err.response?.data?.detail || '头像删除失败')
+    } finally {
+      setSavingAvatar(false)
     }
   }
 
@@ -160,6 +235,95 @@ export default function UserProfile() {
       </div>
     )
   }
+
+  const profileContent = (
+    <div>
+      <div style={{ marginBottom: 24 }}>
+        <Title level={3} style={{ margin: 0, color: '#172033' }}>资料与头像</Title>
+        <Text style={{ color: '#7b8496', fontSize: 15 }}>
+          维护公开展示信息，并保持头像与昵称风格一致。
+        </Text>
+      </div>
+
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+        gap: 24,
+      }}>
+        <div style={{
+          border: '1px solid #eceef4',
+          borderRadius: 20,
+          padding: 28,
+          background: '#fbfcfe',
+        }}>
+          <Avatar
+            size={96}
+            src={avatarPreview || undefined}
+            icon={<UserOutlined />}
+            style={{
+              background: 'linear-gradient(135deg, #4f46e5, #818cf8)',
+              fontSize: 34,
+              boxShadow: '0 10px 24px rgba(79, 70, 229, 0.22)',
+            }}
+          />
+          <Title level={4} style={{ margin: '20px 0 6px', color: '#172033' }}>资料头像</Title>
+          <Text style={{ color: '#7b8496', display: 'block', maxWidth: 360, lineHeight: 1.7 }}>
+            支持 JPEG、PNG、WebP 格式，图片大小不超过 2MB。选择后请点击保存头像。
+          </Text>
+
+          <input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            hidden
+            onChange={handleAvatarSelect}
+          />
+          <Space size={12} wrap style={{ marginTop: 20 }}>
+            <Button onClick={() => avatarInputRef.current?.click()}>上传图片</Button>
+            <Button
+              type="primary"
+              loading={savingAvatar}
+              disabled={!avatarFile}
+              onClick={handleSaveAvatar}
+            >
+              保存头像
+            </Button>
+            <Button disabled={savingAvatar || (!avatarPreview && !avatarFile)} onClick={handleDeleteAvatar}>
+              删除
+            </Button>
+          </Space>
+        </div>
+
+        <div style={{
+          border: '1px solid #eceef4',
+          borderRadius: 20,
+          padding: 28,
+          background: '#fbfcfe',
+        }}>
+          <Title level={4} style={{ margin: '2px 0 20px', color: '#172033' }}>编辑个人资料</Title>
+          <Form form={profileForm} layout="vertical" onFinish={handleSaveProfile}>
+            <Form.Item label="用户名" name="username" rules={[
+              { required: true, message: '请输入用户名' },
+              { min: 3, max: 50, message: '用户名需为 3-50 个字符' },
+            ]}>
+              <Input size="large" prefix={<UserOutlined />} placeholder="输入用户名" />
+            </Form.Item>
+            <Form.Item label="邮箱" name="email">
+              <Input size="large" disabled prefix={<MailOutlined />} />
+            </Form.Item>
+            <Form.Item label="手机号（可选）" name="phone">
+              <Input size="large" prefix={<PhoneOutlined />} placeholder="请输入手机号" />
+            </Form.Item>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 28 }}>
+              <Button type="primary" htmlType="submit" loading={savingProfile} size="large">
+                更新资料
+              </Button>
+            </div>
+          </Form>
+        </div>
+      </div>
+    </div>
+  )
 
   const tabItems = [
     {
@@ -309,7 +473,7 @@ export default function UserProfile() {
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-            <div
+            <Avatar
               style={{
                 width: 64,
                 height: 64,
@@ -319,9 +483,9 @@ export default function UserProfile() {
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
-            >
-              <UserOutlined style={{ fontSize: 28, color: '#fff' }} />
-            </div>
+              src={user.avatar_url || undefined}
+              icon={<UserOutlined style={{ fontSize: 28, color: '#fff' }} />}
+            />
             <div>
               <Title level={4} style={{ margin: 0 }}>{user.username}</Title>
               <Space size={16} style={{ marginTop: 4 }}>
@@ -354,7 +518,13 @@ export default function UserProfile() {
 
       {/* Tabs */}
       <Card style={{ borderRadius: 12, border: 'none' }} bodyStyle={{ padding: '24px 32px' }}>
-        <Tabs activeKey={activeTab} onChange={setActiveTab} items={tabItems} />
+        <Tabs
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          items={tabItems
+            .filter((item) => item.key !== 'password')
+            .map((item) => item.key === 'profile' ? { ...item, children: profileContent } : item)}
+        />
       </Card>
 
       {/* Address Modal */}

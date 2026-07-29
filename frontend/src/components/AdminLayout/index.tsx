@@ -21,6 +21,7 @@ import { useAuthStore } from '@/stores/useAuthStore'
 
 const { Sider, Content, Header } = Layout
 const { Text } = Typography
+const BRAND_LOGO_SRC = '/images/logo.png'
 
 const menuItems = [
   { key: '/admin', icon: <DashboardOutlined />, label: '仪表盘' },
@@ -71,14 +72,18 @@ export default function AdminLayout() {
           padding: '0 20px',
           gap: 10,
         }}>
-          <div style={{
-            width: 34, height: 34, borderRadius: 8,
-            background: '#141414',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            flexShrink: 0,
-          }}>
-            <Text style={{ color: '#fff', fontSize: 15, fontWeight: 700 }}>优</Text>
-          </div>
+          <img
+            src={BRAND_LOGO_SRC}
+            alt="优有品 Logo"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 10,
+              objectFit: 'cover',
+              flexShrink: 0,
+              boxShadow: '0 4px 12px rgba(0,0,0,0.12)',
+            }}
+          />
           {!collapsed && (
             <div>
               <div style={{ fontSize: 15, fontWeight: 650, color: '#141414', lineHeight: 1.2 }}>优有品</div>

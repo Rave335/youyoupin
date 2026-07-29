@@ -18,21 +18,43 @@ class HistoryCreate(BaseModel):
     product_id: int
 
 
+async def _dedupe_user_history(db: AsyncSession, user_id: int) -> None:
+    result = await db.execute(
+        select(BrowsingHistory)
+        .where(BrowsingHistory.user_id == user_id)
+        .order_by(
+            BrowsingHistory.product_id.asc(),
+            BrowsingHistory.viewed_at.desc(),
+            BrowsingHistory.id.desc(),
+        )
+    )
+    rows = result.scalars().all()
+    seen_products: set[int] = set()
+    duplicate_ids: list[int] = []
+    for row in rows:
+        if row.product_id in seen_products:
+            duplicate_ids.append(row.id)
+            continue
+        seen_products.add(row.product_id)
+
+    if duplicate_ids:
+        await db.execute(delete(BrowsingHistory).where(BrowsingHistory.id.in_(duplicate_ids)))
+
+
 @router.post("/browsing-history", status_code=201)
 async def record_view(
     data: HistoryCreate,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    existing = await db.execute(
-        select(BrowsingHistory).where(
+    await _dedupe_user_history(db, current_user.id)
+
+    await db.execute(
+        delete(BrowsingHistory).where(
             BrowsingHistory.user_id == current_user.id,
             BrowsingHistory.product_id == data.product_id,
         )
     )
-    old = existing.scalar_one_or_none()
-    if old:
-        await db.delete(old)
 
     bh = BrowsingHistory(user_id=current_user.id, product_id=data.product_id)
     db.add(bh)

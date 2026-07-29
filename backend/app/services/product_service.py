@@ -58,9 +58,9 @@ class ProductService:
         elif sort == "sales":
             query = query.order_by(Product.sales_count.desc())
         elif sort == "newest":
-            query = query.order_by(Product.created_at.desc())
+            query = query.order_by(Product.created_at.desc(), Product.id.desc())
         else:
-            query = query.order_by(Product.created_at.desc())
+            query = query.order_by(Product.created_at.desc(), Product.id.desc())
 
         count_query = select(func.count()).select_from(query.subquery())
         total = (await db.execute(count_query)).scalar() or 0

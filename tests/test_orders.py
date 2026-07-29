@@ -14,7 +14,7 @@ async def test_list_orders_empty(client: AsyncClient, auth_headers):
 @pytest.mark.asyncio
 async def test_list_orders_no_token(client: AsyncClient):
     resp = await client.get("/api/v1/orders")
-    assert resp.status_code == 403
+    assert resp.status_code == 401
 
 
 @pytest.mark.asyncio

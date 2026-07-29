@@ -2,16 +2,18 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException, status
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.payment import Payment
+from app.cache.hot_ranking import HotRankingService
 from app.models.order import Order, OrderItem
+from app.models.payment import Payment
 from app.schemas.payment import PaymentCreate, PaymentCreateResponse, PaymentStatusResponse
 from app.services.alipay_service import AlipayService
 from app.services.wechat_service import WechatPayService
-from app.cache.hot_ranking import HotRankingService
 from app.utils.logger import logger
+
+PAYMENT_EXPIRE_MINUTES = 30
 
 
 class PaymentService:
@@ -53,6 +55,7 @@ class PaymentService:
             )
 
         out_trade_no = PaymentService._generate_out_trade_no()
+        expires_at = datetime.now(timezone.utc) + timedelta(minutes=PAYMENT_EXPIRE_MINUTES)
 
         # 查已有支付单（UniqueConstraint保障最多一条）
         existing_result = await db.execute(
@@ -70,7 +73,7 @@ class PaymentService:
             existing.out_trade_no = out_trade_no
             existing.status = "pending"
             existing.amount = float(order.actual_amount)
-            existing.expires_at = datetime.now(timezone.utc) + timedelta(hours=2)
+            existing.expires_at = expires_at
             payment = existing
         else:
             payment = Payment(
@@ -80,7 +83,7 @@ class PaymentService:
                 method=data.method,
                 status="pending",
                 out_trade_no=out_trade_no,
-                expires_at=datetime.now(timezone.utc) + timedelta(hours=2),
+                expires_at=expires_at,
             )
             db.add(payment)
 
@@ -94,46 +97,52 @@ class PaymentService:
                 out_trade_no=out_trade_no,
                 amount=float(order.actual_amount),
                 subject=subject,
+                timeout_minutes=PAYMENT_EXPIRE_MINUTES,
             )
             return PaymentCreateResponse(
                 type="alipay",
                 payment_no=payment.payment_no,
                 pay_url=gateway_result["pay_url"],
+                expires_at=payment.expires_at,
             )
 
-        elif data.method == "wechat":
+        if data.method == "wechat":
             gateway_result = await WechatPayService.create_native_payment(
                 out_trade_no=out_trade_no,
                 amount=float(order.actual_amount),
                 description=subject,
+                expires_at=payment.expires_at,
             )
             return PaymentCreateResponse(
                 type="wechat",
                 payment_no=payment.payment_no,
                 qr_code=gateway_result["code_url"],
+                expires_at=payment.expires_at,
             )
 
-        elif data.method == "mock":
+        if data.method == "mock":
             return PaymentCreateResponse(
                 type="mock",
                 payment_no=payment.payment_no,
                 pay_url=f"/mock-pay/{payment.payment_no}",
+                expires_at=payment.expires_at,
             )
 
-        else:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="不支持的支付方式"
-            )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail="不支持的支付方式"
+        )
 
     # ------------------------------------------------------------------
     # 查询支付状态（前端轮询用）
     # ------------------------------------------------------------------
     @staticmethod
     async def get_payment_status(
-        db: AsyncSession, payment_no: str
+        db: AsyncSession, user_id: int, payment_no: str
     ) -> PaymentStatusResponse:
         result = await db.execute(
-            select(Payment).where(Payment.payment_no == payment_no)
+            select(Payment)
+            .join(Order, Payment.order_id == Order.id)
+            .where(Payment.payment_no == payment_no, Order.user_id == user_id)
         )
         payment = result.scalar_one_or_none()
         if not payment:

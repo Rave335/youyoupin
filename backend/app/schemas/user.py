@@ -103,6 +103,7 @@ class UserResponse(BaseModel):
     username: str
     email: str
     phone: str | None = None
+    avatar_url: str | None = None
     role: str
 
     model_config = {"from_attributes": True}

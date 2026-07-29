@@ -25,6 +25,16 @@ export const authAPI = {
 
   updateMe: (data: object) => client.put('/auth/me', data),
 
+  uploadAvatar: (file: File) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return client.post('/auth/me/avatar', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+  },
+
+  deleteAvatar: () => client.delete('/auth/me/avatar'),
+
   changePassword: (data: { current_password: string; new_password: string }) =>
     client.post('/auth/change-password', data),
 }

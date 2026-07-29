@@ -6,6 +6,7 @@ import { authAPI } from '@/api/auth'
 import { useAuthStore } from '@/stores/useAuthStore'
 
 const { Title, Text } = Typography
+const BRAND_LOGO_SRC = '/images/logo.png'
 
 export default function AdminLogin() {
   const [loading, setLoading] = useState(false)
@@ -50,14 +51,19 @@ export default function AdminLogin() {
       <div style={{ width: 380 }}>
         {/* Logo */}
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <div style={{
-            width: 48, height: 48, borderRadius: 12,
-            background: '#141414',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            margin: '0 auto 20px',
-          }}>
-            <Text style={{ color: '#fff', fontSize: 20, fontWeight: 700 }}>优</Text>
-          </div>
+          <img
+            src={BRAND_LOGO_SRC}
+            alt="优有品 Logo"
+            style={{
+              width: 72,
+              height: 72,
+              borderRadius: 18,
+              objectFit: 'cover',
+              margin: '0 auto 20px',
+              display: 'block',
+              boxShadow: '0 10px 24px rgba(0,0,0,0.12)',
+            }}
+          />
           <Title level={3} style={{ margin: 0, fontWeight: 700, color: '#141414' }}>
             管理后台
           </Title>

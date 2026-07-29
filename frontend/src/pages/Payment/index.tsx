@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Card, Typography, Radio, Button, Spin, Result, Space, message, Descriptions, QRCode } from 'antd'
 import { AlipayOutlined, WechatOutlined } from '@ant-design/icons'
@@ -8,7 +8,18 @@ import { useAuthStore } from '@/stores/useAuthStore'
 
 const { Title, Text } = Typography
 
+const ENABLE_MOCK_PAYMENT = typeof window !== 'undefined' && ['localhost', '127.0.0.1'].includes(window.location.hostname)
+const DEFAULT_PAYMENT_EXPIRE_SECONDS = 30 * 60
+
 type Stage = 'select' | 'processing' | 'success' | 'failed' | 'timeout' | 'invalid'
+
+type PaymentPayload = {
+  type: 'alipay' | 'wechat' | 'mock'
+  payment_no: string
+  pay_url?: string | null
+  qr_code?: string | null
+  expires_at?: string | null
+}
 
 const statusMessages: Record<string, { title: string; status: 'info' | 'warning' }> = {
   pending_shipment: { title: '该订单已支付，无需重复付款', status: 'info' },
@@ -17,7 +28,18 @@ const statusMessages: Record<string, { title: string; status: 'info' | 'warning'
   cancelled: { title: '该订单已取消', status: 'warning' },
 }
 
-const QR_EXPIRE_MINUTES = 2
+function getExpireUnix(expiresAt?: string | null) {
+  if (!expiresAt) {
+    return Math.floor(Date.now() / 1000) + DEFAULT_PAYMENT_EXPIRE_SECONDS
+  }
+
+  const expiresMs = Date.parse(expiresAt)
+  if (Number.isNaN(expiresMs)) {
+    return Math.floor(Date.now() / 1000) + DEFAULT_PAYMENT_EXPIRE_SECONDS
+  }
+
+  return Math.floor(expiresMs / 1000)
+}
 
 export default function Payment() {
   const { orderId } = useParams<{ orderId: string }>()
@@ -28,7 +50,6 @@ export default function Payment() {
   const [submitting, setSubmitting] = useState(false)
   const [qrCode, setQrCode] = useState<string>('')
   const [paymentNo, setPaymentNo] = useState<string>('')
-  const [expireAt, setExpireAt] = useState<number>(0)
   const [timeLeft, setTimeLeft] = useState<number>(0)
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -56,7 +77,7 @@ export default function Payment() {
       if (pollRef.current) clearInterval(pollRef.current)
       if (timerRef.current) clearInterval(timerRef.current)
     }
-  }, [orderId, isAuthenticated])
+  }, [isAuthenticated, navigate, orderId])
 
   const clearTimers = useCallback(() => {
     if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null }
@@ -84,6 +105,9 @@ export default function Payment() {
         if (res.data.status === 'paid') {
           clearTimers()
           setStage('success')
+        } else if (res.data.status === 'expired') {
+          clearTimers()
+          setStage('timeout')
         } else if (res.data.status === 'failed') {
           clearTimers()
           setStage('failed')
@@ -101,22 +125,43 @@ export default function Payment() {
         order_id: Number(orderId),
         method,
       })
-      const data = res.data
+      const data = res.data as PaymentPayload
 
       if (data.type === 'alipay') {
+        if (!data.pay_url) {
+          message.error('未获取到支付宝支付链接')
+          return
+        }
         window.location.href = data.pay_url
         return
       }
 
       if (data.type === 'wechat') {
+        if (!data.qr_code) {
+          message.error('未获取到微信支付二维码')
+          return
+        }
+        const expires = getExpireUnix(data.expires_at)
         setQrCode(data.qr_code)
         setPaymentNo(data.payment_no)
         setStage('processing')
-        // 2小时有效期
-        const expires = Math.floor(Date.now() / 1000) + QR_EXPIRE_MINUTES * 60
-        setExpireAt(expires)
         startWechatPolling(data.payment_no, expires)
+        return
       }
+
+      if (data.type === 'mock') {
+        const mockRes = await paymentsAPI.mockCallback(data.payment_no)
+        if (mockRes.data.status === 'paid') {
+          setOrder((current: any) => current ? { ...current, status: 'pending_shipment' } : current)
+          setStage('success')
+          message.success('模拟支付成功')
+          return
+        }
+        setStage('failed')
+        return
+      }
+
+      message.error('创建支付失败')
     } catch (err: any) {
       message.error(err.response?.data?.detail || '创建支付失败')
     } finally {
@@ -191,8 +236,8 @@ export default function Payment() {
       <div style={{ maxWidth: 600, margin: '60px auto' }}>
         <Result
           status="warning"
-          title="二维码已过期"
-          subTitle="请重新生成支付二维码"
+          title="支付已过期"
+          subTitle="订单超过 30 分钟未支付，请重新发起支付"
           extra={[
             <Button type="primary" key="retry" onClick={() => { setStage('select'); setSubmitting(false) }}>
               重新支付
@@ -218,9 +263,14 @@ export default function Payment() {
               ¥{order.actual_amount}
             </Text>
           </div>
+          {paymentNo && (
+            <div style={{ marginTop: 8 }}>
+              <Text type="secondary">支付单号：{paymentNo}</Text>
+            </div>
+          )}
           <div style={{ marginTop: 12 }}>
             <Text type="secondary">
-              二维码有效期：{formatTime(timeLeft)}
+              剩余支付时间：{formatTime(timeLeft)}
             </Text>
           </div>
           <div style={{ marginTop: 16 }}>
@@ -275,6 +325,14 @@ export default function Payment() {
                 </div>
               </Space>
             </Radio>
+            {ENABLE_MOCK_PAYMENT && (
+              <Radio value="mock" style={{ padding: '12px 16px', border: '1px solid #f0f0f0', borderRadius: 8, width: '100%' }}>
+                <div>
+                  <div><Text strong>模拟支付</Text></div>
+                  <div><Text type="secondary" style={{ fontSize: 12 }}>仅本地开发演示用，点击后直接完成支付</Text></div>
+                </div>
+              </Radio>
+            )}
           </Space>
         </Radio.Group>
 
@@ -293,3 +351,4 @@ export default function Payment() {
     </div>
   )
 }
+

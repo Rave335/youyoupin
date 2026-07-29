@@ -8,8 +8,10 @@ from sqlalchemy import select, func, update
 from app.models.order import Order, OrderItem
 from app.models.cart import CartItem
 from app.models.product import Product
+from app.mq.tasks import TaskManager
 from app.schemas.order import OrderCreate, OrderResponse, OrderItemResponse
 from app.utils.distributed_lock import DistributedLock
+from app.utils.logger import logger
 
 
 async def _deduct_stock_atomic(db: AsyncSession, product_id: int, quantity: int) -> bool:
@@ -132,6 +134,11 @@ class OrderService:
             select(OrderItem).where(OrderItem.order_id == order.id)
         )
         db_items = items_result.scalars().all()
+
+        try:
+            await TaskManager.publish_order_created(order.id)
+        except Exception:
+            logger.exception(f"Failed to publish order.created for order_id={order.id}")
 
         return OrderResponse(
             id=order.id,

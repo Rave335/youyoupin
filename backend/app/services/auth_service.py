@@ -5,6 +5,7 @@ from fastapi import HTTPException, status
 
 from app.models.user import User
 from app.schemas.user import UserRegister, EmailRegister, UserLogin, PhoneLogin, PhonePasswordLogin, UserUpdate, UserResponse, TokenResponse, SendSmsRequest
+from app.services.sms_provider import SmsDeliveryError, SmsVerificationError
 from app.utils.security import hash_password, verify_password, create_access_token, create_refresh_token, decode_token
 from app.utils.sms import generate_code, verify_code
 
@@ -12,10 +13,25 @@ from app.utils.sms import generate_code, verify_code
 class AuthService:
 
     @staticmethod
+    async def _ensure_sms_code_valid(phone: str, sms_code: str, invalid_message: str) -> None:
+        try:
+            is_valid = await verify_code(phone, sms_code)
+        except SmsVerificationError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="短信验证码校验失败，请稍后重试",
+            ) from exc
+
+        if not is_valid:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=invalid_message)
+
+    @staticmethod
     async def register(db: AsyncSession, data: UserRegister) -> UserResponse:
-        # 验证短信验证码
-        if not await verify_code(data.phone, data.sms_code):
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="短信验证码错误或已过期")
+        await AuthService._ensure_sms_code_valid(
+            data.phone,
+            data.sms_code,
+            "短信验证码错误或已过期",
+        )
 
         # 检查邮箱唯一性
         result = await db.execute(select(User).where(User.email == data.email))
@@ -41,7 +57,18 @@ class AuthService:
     @staticmethod
     async def send_sms(data: SendSmsRequest) -> dict:
         """发送短信验证码。"""
-        await generate_code(data.phone)
+        try:
+            await generate_code(data.phone)
+        except SmsDeliveryError as exc:
+            if exc.code in {"BUSINESS_LIMIT_CONTROL", "FREQUENCY_FAIL"}:
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail="短信发送过于频繁，请稍后重试",
+                ) from exc
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="短信发送失败，请稍后重试",
+            ) from exc
         return {"status": "ok", "message": "验证码已发送"}
 
     @staticmethod
@@ -79,8 +106,11 @@ class AuthService:
 
     @staticmethod
     async def login_by_phone(db: AsyncSession, data: PhoneLogin) -> TokenResponse:
-        if not await verify_code(data.phone, data.sms_code):
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="验证码错误或已过期")
+        await AuthService._ensure_sms_code_valid(
+            data.phone,
+            data.sms_code,
+            "验证码错误或已过期",
+        )
 
         result = await db.execute(select(User).where(User.phone == data.phone))
         user = result.scalar_one_or_none()

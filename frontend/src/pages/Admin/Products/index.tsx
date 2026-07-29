@@ -50,7 +50,15 @@ export default function AdminProducts() {
       }
       setModal(false)
       fetchProducts(page)
-    } catch { message.error('操作失败') }
+    } catch (error: any) {
+      const detail = error?.response?.data?.detail
+      const errorText = Array.isArray(detail)
+        ? detail.map((item: any) => item?.msg || item).join('；')
+        : typeof detail === 'string'
+          ? detail
+          : '操作失败，请检查商品信息后重试'
+      message.error(errorText)
+    }
   }
 
   const handleDelete = async (id: number) => {

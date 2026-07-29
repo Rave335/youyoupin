@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Outlet, useNavigate, Link } from 'react-router-dom'
-import { Layout as AntLayout, Button, Space, Badge, Dropdown, Avatar, Typography } from 'antd'
+import { Layout as AntLayout, Button, Space, Badge, Dropdown, Avatar, Typography, Modal, Form, Input, App } from 'antd'
 import {
   ShoppingCartOutlined,
   UserOutlined,
@@ -14,21 +14,28 @@ import {
   HeartOutlined,
   EyeOutlined,
   CarOutlined,
+  LockOutlined,
 } from '@ant-design/icons'
 import { useAuthStore } from '@/stores/useAuthStore'
 import { useCartStore } from '@/stores/useCartStore'
 import ChatWidget from '@/components/ChatWidget'
 import SearchBar from '@/components/SearchBar'
 import client from '@/api/client'
+import { authAPI } from '@/api/auth'
 import type { MenuProps } from 'antd'
 
 const { Header, Content, Footer } = AntLayout
 const { Text } = Typography
+const BRAND_LOGO_SRC = '/images/logo.png'
 
 export default function Layout() {
   const { isAuthenticated, user, login, logout } = useAuthStore()
   const { totalCount, fetchCart } = useCartStore()
   const navigate = useNavigate()
+  const { message } = App.useApp()
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false)
+  const [savingPassword, setSavingPassword] = useState(false)
+  const [passwordForm] = Form.useForm()
 
   // 页面刷新后恢复用户信息
   useEffect(() => {
@@ -57,6 +64,25 @@ export default function Layout() {
     navigate('/login', { replace: true })
   }
 
+  const openChangePassword = () => {
+    passwordForm.resetFields()
+    setPasswordModalOpen(true)
+  }
+
+  const handleChangePassword = async (values: { current_password: string; new_password: string }) => {
+    setSavingPassword(true)
+    try {
+      await authAPI.changePassword(values)
+      message.success('密码已修改')
+      passwordForm.resetFields()
+      setPasswordModalOpen(false)
+    } catch (err: any) {
+      message.error(err.response?.data?.detail || '密码修改失败')
+    } finally {
+      setSavingPassword(false)
+    }
+  }
+
   const userMenuItems: MenuProps['items'] = [
     {
       key: 'user-info',
@@ -66,6 +92,7 @@ export default function Layout() {
             <Avatar
               size={40}
               style={{ backgroundColor: '#4f46e5', flexShrink: 0 }}
+              src={user?.avatar_url || undefined}
               icon={<UserOutlined />}
             />
             <div>
@@ -90,6 +117,12 @@ export default function Layout() {
       icon: <IdcardOutlined />,
       label: '个人信息',
       onClick: () => navigate('/profile'),
+    },
+    {
+      key: 'change-password',
+      icon: <LockOutlined />,
+      label: '修改密码',
+      onClick: openChangePassword,
     },
     {
       key: 'addresses',
@@ -179,15 +212,22 @@ export default function Layout() {
               textDecoration: 'none',
               display: 'flex',
               alignItems: 'center',
-              gap: 6,
+              gap: 10,
             }}
           >
-            <span style={{
-              display: 'inline-block',
-              width: 28, height: 28,
-              borderRadius: 8,
-              background: 'linear-gradient(135deg, #4f46e5, #6366f1)',
-            }} />
+            <img
+              src={BRAND_LOGO_SRC}
+              alt="优有品 Logo"
+              style={{
+                display: 'block',
+                width: 36,
+                height: 36,
+                objectFit: 'cover',
+                borderRadius: 10,
+                boxShadow: '0 4px 12px rgba(79, 70, 229, 0.18)',
+                flexShrink: 0,
+              }}
+            />
             优有品
           </Link>
           <div style={{ display: 'flex', gap: 2 }}>
@@ -243,6 +283,7 @@ export default function Layout() {
                 <Avatar
                   size={32}
                   style={{ backgroundColor: '#4f46e5', flexShrink: 0 }}
+                  src={user?.avatar_url || undefined}
                   icon={<UserOutlined />}
                 />
                 <Text strong style={{ fontSize: 14, maxWidth: 80, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -286,6 +327,55 @@ export default function Layout() {
 
       {/* AI 客服悬浮小窗 */}
       <ChatWidget />
+
+      <Modal
+        title="修改密码"
+        open={passwordModalOpen}
+        onCancel={() => {
+          passwordForm.resetFields()
+          setPasswordModalOpen(false)
+        }}
+        onOk={() => passwordForm.submit()}
+        confirmLoading={savingPassword}
+        okText="确认修改"
+        cancelText="取消"
+        destroyOnClose
+      >
+        <Form form={passwordForm} layout="vertical" onFinish={handleChangePassword}>
+          <Form.Item
+            label="当前密码"
+            name="current_password"
+            rules={[{ required: true, message: '请输入当前密码' }]}
+          >
+            <Input.Password placeholder="请输入当前密码" />
+          </Form.Item>
+          <Form.Item
+            label="新密码"
+            name="new_password"
+            rules={[{ required: true, min: 6, message: '新密码至少 6 个字符' }]}
+          >
+            <Input.Password placeholder="请输入新密码" />
+          </Form.Item>
+          <Form.Item
+            label="确认新密码"
+            name="confirm_password"
+            dependencies={['new_password']}
+            rules={[
+              { required: true, message: '请确认新密码' },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || getFieldValue('new_password') === value) {
+                    return Promise.resolve()
+                  }
+                  return Promise.reject(new Error('两次密码输入不一致'))
+                },
+              }),
+            ]}
+          >
+            <Input.Password placeholder="请再次输入新密码" />
+          </Form.Item>
+        </Form>
+      </Modal>
 
       {/* ── Footer ── */}
       <Footer style={{

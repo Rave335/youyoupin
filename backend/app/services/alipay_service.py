@@ -18,15 +18,18 @@ class AlipayService:
 
     @staticmethod
     async def create_page_pay(
-        out_trade_no: str, amount: float, subject: str
+        out_trade_no: str, amount: float, subject: str, timeout_minutes: int = 30
     ) -> dict:
         """构建签名参数，返回支付宝支付页面URL"""
-        biz_content = json.dumps({
+        biz_content_obj = {
             "out_trade_no": out_trade_no,
             "product_code": "FAST_INSTANT_TRADE_PAY",
             "total_amount": f"{amount:.2f}",
             "subject": subject,
-        }, ensure_ascii=False)
+        }
+        if timeout_minutes > 0:
+            biz_content_obj["timeout_express"] = f"{timeout_minutes}m"
+        biz_content = json.dumps(biz_content_obj, ensure_ascii=False)
 
         params = {
             "app_id": settings.ALIPAY_APP_ID,

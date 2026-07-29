@@ -30,15 +30,18 @@ async def get_payment_status(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    return await PaymentService.get_payment_status(db, payment_no)
+    return await PaymentService.get_payment_status(db, user.id, payment_no)
 
 
-@public_router.post("/alipay/return")
+@public_router.api_route("/alipay/return", methods=["GET", "POST"])
 async def alipay_return(
     request: Request,
     db: AsyncSession = Depends(get_db),
 ):
     params = dict(request.query_params)
+    if request.method == "POST" and not params:
+        form_data = await request.form()
+        params = dict(form_data)
     return await PaymentService.handle_alipay_return(db, params)
 
 

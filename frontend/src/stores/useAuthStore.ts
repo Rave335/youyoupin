@@ -5,6 +5,7 @@ interface User {
   username: string
   email: string
   phone: string | null
+  avatar_url: string | null
   role: string
 }
 

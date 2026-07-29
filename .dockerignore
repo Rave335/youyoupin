@@ -17,6 +17,11 @@ venv/
 # Data
 data/
 tmp/
+frontend/
+tests/
+scripts/
+README.md
+uv.lock
 
 # IDE
 .idea/

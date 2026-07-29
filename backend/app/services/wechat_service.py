@@ -1,6 +1,7 @@
 import json
 import uuid
 import time as _time
+from datetime import datetime, timezone
 
 import httpx
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -34,11 +35,14 @@ class WechatPayService:
 
     @staticmethod
     async def create_native_payment(
-        out_trade_no: str, amount: float, description: str
+        out_trade_no: str,
+        amount: float,
+        description: str,
+        expires_at: datetime | None = None,
     ) -> dict:
         """POST /v3/pay/transactions/native 获取二维码链接"""
         path = "/v3/pay/transactions/native"
-        body = json.dumps({
+        payload = {
             "appid": settings.WECHAT_APP_ID,
             "mchid": settings.WECHAT_MCH_ID,
             "description": description[:127],
@@ -48,7 +52,10 @@ class WechatPayService:
                 "total": int(amount * 100),
                 "currency": "CNY",
             },
-        }, ensure_ascii=False)
+        }
+        if expires_at is not None:
+            payload["time_expire"] = expires_at.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        body = json.dumps(payload, ensure_ascii=False)
 
         auth = WechatPayService._build_authorization("POST", path, body)
         headers = {

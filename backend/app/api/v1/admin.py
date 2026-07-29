@@ -105,7 +105,7 @@ async def list_products(
         count_query = count_query.where(Product.status == status)
 
     total = (await db.execute(count_query)).scalar() or 0
-    query = query.order_by(Product.created_at.desc()).offset((page - 1) * page_size).limit(page_size)
+    query = query.order_by(Product.created_at.desc(), Product.id.desc()).offset((page - 1) * page_size).limit(page_size)
     result = await db.execute(query)
     products = result.scalars().all()
 
@@ -161,7 +161,7 @@ async def update_product(
         for key, val in update_data.items():
             setattr(product, key, val)
         await db.commit()
-        CacheManager.invalidate_pattern(f"product:*")
+        await CacheManager.delete_pattern("product:*")
     return {"id": product.id, "status": "updated"}
 
 
@@ -177,7 +177,7 @@ async def delete_product(
         raise HTTPException(status_code=404, detail="商品不存在")
     await db.delete(product)
     await db.commit()
-    CacheManager.invalidate_pattern(f"product:*")
+    await CacheManager.delete_pattern("product:*")
     return {"status": "deleted"}
 
 
@@ -216,7 +216,7 @@ async def create_category(
     db.add(cat)
     await db.commit()
     await db.refresh(cat)
-    CacheManager.invalidate_pattern("category:*")
+    await CacheManager.delete_pattern("category:*")
     return {"id": cat.id, "name": cat.name}
 
 
@@ -236,7 +236,7 @@ async def update_category(
         for key, val in update_data.items():
             setattr(cat, key, val)
         await db.commit()
-        CacheManager.invalidate_pattern("category:*")
+        await CacheManager.delete_pattern("category:*")
     return {"status": "updated"}
 
 
@@ -252,7 +252,7 @@ async def delete_category(
         raise HTTPException(status_code=404, detail="分类不存在")
     await db.delete(cat)
     await db.commit()
-    CacheManager.invalidate_pattern("category:*")
+    await CacheManager.delete_pattern("category:*")
     return {"status": "deleted"}
 
 

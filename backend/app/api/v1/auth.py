@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.schemas.user import UserRegister, EmailRegister, UserLogin, PhoneLogin, PhonePasswordLogin, UserUpdate, UserResponse, TokenResponse, RefreshToken, ChangePassword, SendSmsRequest
 from app.services.auth_service import AuthService
+from app.services.avatar_storage import AvatarValidationError, delete_avatar, save_avatar
 from app.api.v1.deps import get_current_user
 from app.models.user import User
 
@@ -60,6 +61,46 @@ async def update_me(
     db: AsyncSession = Depends(get_db),
 ):
     return await AuthService.update_me(db, current_user.id, data)
+
+
+@router.post("/me/avatar", response_model=UserResponse)
+async def upload_avatar(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    try:
+        avatar_url = await save_avatar(current_user.id, file)
+    except AvatarValidationError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    finally:
+        await file.close()
+
+    previous_avatar = current_user.avatar_url
+    current_user.avatar_url = avatar_url
+    try:
+        await db.commit()
+        await db.refresh(current_user)
+    except Exception:
+        await db.rollback()
+        delete_avatar(avatar_url)
+        raise
+
+    delete_avatar(previous_avatar)
+    return UserResponse.model_validate(current_user)
+
+
+@router.delete("/me/avatar", response_model=UserResponse)
+async def remove_avatar(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    previous_avatar = current_user.avatar_url
+    current_user.avatar_url = None
+    await db.commit()
+    await db.refresh(current_user)
+    delete_avatar(previous_avatar)
+    return UserResponse.model_validate(current_user)
 
 
 @router.post("/change-password", status_code=200)

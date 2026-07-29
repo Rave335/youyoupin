@@ -5,14 +5,15 @@ from pydantic import BaseModel
 
 class PaymentCreate(BaseModel):
     order_id: int
-    method: str  # alipay / wechat
+    method: str  # alipay / wechat / mock
 
 
 class PaymentCreateResponse(BaseModel):
-    type: str  # alipay / wechat
+    type: str  # alipay / wechat / mock
     payment_no: str
     pay_url: str | None = None
     qr_code: str | None = None
+    expires_at: datetime | None = None
 
 
 class PaymentStatusResponse(BaseModel):

@@ -8,5 +8,8 @@ export const paymentsAPI = {
     client.get(`/payments/${paymentNo}/status`),
 
   verifyAlipayReturn: (queryString: string) =>
-    client.post(`/payments/alipay/return?${queryString}`),
+    client.get(`/payments/alipay/return?${queryString}`),
+
+  mockCallback: (paymentNo: string) =>
+    client.post('/payments/mock/callback', { payment_no: paymentNo }),
 }

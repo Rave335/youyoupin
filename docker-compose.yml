@@ -3,13 +3,18 @@ services:
     build: ./frontend
     ports:
       - "80:80"
+    storage_opt:
+      size: "10G"
     depends_on:
       - backend
 
   backend:
+    image: project111-backend:local
     build:
       context: .
       dockerfile: backend/Dockerfile
+      args:
+        BASE_IMAGE: project111-backend:local
     ports:
       - "8000:8000"
     env_file:
@@ -22,6 +27,8 @@ services:
       - CHROMA_HOST=chroma
       - CHROMA_PORT=8000
       - RATE_LIMIT_ENABLED=false
+    storage_opt:
+      size: "10G"
     depends_on:
       mysql:
         condition: service_healthy
@@ -31,12 +38,12 @@ services:
         condition: service_started
     volumes:
       - ./backend/app/logs:/app/app/logs
+      - ./backend/app/uploads:/app/app/uploads
 
   ai-worker:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
+    image: project111-backend:local
     command: python -m app.mq.consumer
+    restart: unless-stopped
     env_file:
       - .env
     environment:
@@ -46,10 +53,15 @@ services:
       - OLLAMA_BASE_URL=http://ollama:11434
       - CHROMA_HOST=chroma
       - CHROMA_PORT=8000
+    storage_opt:
+      size: "10G"
     depends_on:
-      - mysql
-      - rabbitmq
-      - ollama
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      ollama:
+        condition: service_started
     deploy:
       replicas: 2
 
@@ -58,6 +70,8 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: ecommerce
+    storage_opt:
+      size: "10G"
     ports:
       - "3307:3306"
     volumes:
@@ -73,6 +87,8 @@ services:
     image: redis:7-alpine
     ports:
       - "6379:6379"
+    storage_opt:
+      size: "10G"
     command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redis-data:/data
@@ -82,16 +98,25 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
+    storage_opt:
+      size: "10G"
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: guest
       RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   chroma:
     image: chromadb/chroma:latest
     ports:
       - "8001:8000"
+    storage_opt:
+      size: "10G"
     volumes:
       - chroma-data:/chroma/chroma
 
@@ -99,6 +124,8 @@ services:
     image: ollama/ollama:latest
     ports:
       - "11434:11434"
+    storage_opt:
+      size: "10G"
     volumes:
       - ollama-models:/root/.ollama
     # GPU: uncomment below if you have nvidia-container-toolkit installed
